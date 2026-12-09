@@ -11,8 +11,10 @@ Macros via Caret (why doesn't caret work?)
 
 Creating newline variable
 
-Macros via normal variable (%%)
+Macros via normal variable (%%) (embeded variables)
 
-Macros with parameters
+Macros with parameters 
 
 :: multiple paramters :: two loop version (some history) ::  SET /A susbtituion :: singular parameters (via string substitution) :: multiple paramters without two loops (but slower) using FOR modifiers
+:: parsing, escaping for the standard instantiation method.
+:: easier method but u lose dynamic macros (eg those with %), FINDSTr at top and save.
