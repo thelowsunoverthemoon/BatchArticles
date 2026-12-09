@@ -290,6 +290,8 @@ GOTO :EOF
 ```
 ## Variations
 
+### Arbitrary Threads
+
 You can extend this technique to have an arbitrary number of threads. For example, I can ```START /B``` a ```RENDERER``` thread. 
 
 ```Batch
@@ -313,6 +315,8 @@ You can see this in my platformer Momodora Lunar Glow [here](https://github.com/
 <img src="img/momo.gif">
 
 The bottom section of sprites (the cat and bottom border) are outputted using ```RENDER_PROPS```, or else it would go over the 8191 limit. These design choices are based on what sort of game you are writing and what performance you have seen. For example, with separate threads, you can cleanly separate logic, and  also potentially have less environment variables for each thread which can improve performance since since ```SET``` degrades over time with a  larger environment. On the other hand, starting more threads means more overhead overall and this also cause all the threads to slow down. So it's a balance based on what your game needs.
+
+### Same Thread
 
 Another variation is to use the same process in ```GAME```. Currently, ```GAME``` runs in a different ```CMD``` process. The pipe blocks until the threads are done, so we do return to ```MAIN```, but we don't have the same environment. Everything ```GAME``` computed (score, level, player position) is gone, unless you write it to a file, ```%ERRORLEVEL%```, or something similar.
 
