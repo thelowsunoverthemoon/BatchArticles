@@ -91,32 +91,6 @@ CMD /C ""%~F0" CONTROL >"%temp%\%~n0_signal.txt""
 
 You may ask why are we redirecting the file and not just utilizing the pipe to read ```stdin```? The reason being is that if we do that, the game goes back to being turn based. Since ```SET /P``` is blocking. However if we redirect a file into it, ```SET /P``` becomes non blocking. ```SET /P``` reads the next unread line. Therefore, we redirect the ```CONTROL``` ```stdout``` into a file, and redirect that file as ```stdin``` into ```GAME```, so we can continuously read and input at the same time. However, in this structure, if you press keys faster than your game loop runs, you can miss player inputs.
 
-## Variations
-
-You can extend this technique to have an arbitrary number of threads. For example, I can ```START /B``` a ```RENDERER``` thread. 
-
-```Batch
-(START /B "" "%~F0" RENDERER) < "%TEMP%\%~n0_sig_render.txt"
-"%~F0" CONTROL > "%TEMP%\%~n0_sig.txt" | "%~F0" GAME < "%TEMP%\%~n0_sig.txt" > "%TEMP%\%~n0_sig_render.txt"
-```
-
-The ```RENDERER``` thread reads ```stdin``` from a ```RENDERER``` file that ```GAME``` outputs to ```stdout```. In this way, we can separate the rendering logic (for example, sprite animations) into it's own separate thread, and only have ```GAME``` logic inside the ```GAME``` thread. See my Plants Vs Zombies implementation [here](https://github.com/thelowsunoverthemoon/Arcade.bat/blob/master/Scripts/PlantsVsZombies.bat).
-
-<img src="img/plants.gif" >
-
-Another example of using an auxiliary thread is if your game takes too many characters and you line goes over 8191 characters. This is very bad as it can just crash your process, so if you want to output some environment details for example, you can use a separate thread that outputs those. For example,
-
-```Batch
-START /B "" %0 RENDER_PROPS
-"%~F0" CONTROL > "%TEMP%\%~n0_sig.txt" | "%~F0" MENU < "%TEMP%\%~n0_sig.txt"
-```
-
-You can see this in my platformer Momodora Lunar Glow [here](https://github.com/thelowsunoverthemoon/MomodoraLunarGlow/tree/main).
-
-<img src="img/momo.gif">
-
-The bottom section of sprites (the cat and bottom border) are outputted using ```RENDER_PROPS```, or else it would go over the 8191 limit. These design choices are based on what sort of game you are writing and what performance you have seen. For example, with separate threads, you can cleanly separate logic, and  also potentially have less environment variables for each thread which can improve performance since since ```SET``` degrades over time with a  larger environment. On the other hand, starting more threads means more overhead overall and this also cause all the threads to slow down. So it's a balance based on what your game needs.
-
 ## Input Functions
 
 Moving on to the actual input functions. Typically, you can use ```CHOICE```. You can also use ```XCOPY /W``` but that's a bit more complex. The pro of that method is that it can read a much wider range of characters since ```CHOICE``` only accepts these characters: a-z, A-Z, 0-9 and ASCII values of 128 to 254. For example, it can't capture spaces. Another advantage is that it won't have an annoying beep sound when you input a key that's not used in your game. ```CHOICE``` typically suits most needs. This is a pretty simple function:
@@ -135,7 +109,22 @@ FOR /L %%C in () DO (
 GOTO :EOF
 ```
 
-We continually loop over the output of the ```CHOICE``` command. We'll get to that IF statement later but that's to quit the process once the game ends and return to ```MAIN```. And we use ```<NUL SET /P``` to get the input into ```stdout```. How ```XCOPY /W``` works is that the ```/W``` argument makes it take in one character, and outputs it in the same line. For example, here I ran the ```XCOPY /W``` command and I inputted letter ```a```:
+We continually loop over the output of the ```CHOICE``` command. We'll get to that IF statement later but that's to quit the process once the game ends and return to ```MAIN```. And we use ```<NUL SET /P``` to get the input into ```stdout```. Another variation for ```CHOICE``` is to use the ```%ERRORLEVEL%``` it outputs, and it's actually faster since we don't to create a separate ```CMD``` process from ```FOR /F ```. For example:
+
+```Batch
+SET "keys=_ABCE"
+FOR /L %%C in () DO (
+    IF exist "%~dpn0.quit" (
+        EXIT
+    )
+    CHOICE /C:ABCE /N >NUL
+    FOR %%E in (!ERRORLEVEL!) DO (
+        <NUL SET /P ".=!keys:~%%E,1!"
+    )
+)
+```
+
+Moving on, how ```XCOPY /W``` works is that the ```/W``` argument makes it take in one character, and outputs it in the same line. For example, here I ran the ```XCOPY /W``` command and I inputted letter ```a```:
 
 ```
 Press any key when ready to begin copying file(s)a
@@ -299,6 +288,127 @@ FOR /L %%C in () do (
 )
 GOTO :EOF
 ```
+## Variations
+
+You can extend this technique to have an arbitrary number of threads. For example, I can ```START /B``` a ```RENDERER``` thread. 
+
+```Batch
+(START /B "" "%~F0" RENDERER) < "%TEMP%\%~n0_sig_render.txt"
+"%~F0" CONTROL > "%TEMP%\%~n0_sig.txt" | "%~F0" GAME < "%TEMP%\%~n0_sig.txt" > "%TEMP%\%~n0_sig_render.txt"
+```
+
+The ```RENDERER``` thread reads ```stdin``` from a ```RENDERER``` file that ```GAME``` outputs to ```stdout```. In this way, we can separate the rendering logic (for example, sprite animations) into it's own separate thread, and only have ```GAME``` logic inside the ```GAME``` thread. See my Plants Vs Zombies implementation [here](https://github.com/thelowsunoverthemoon/Arcade.bat/blob/master/Scripts/PlantsVsZombies.bat).
+
+<img src="img/plants.gif" >
+
+Another example of using an auxiliary thread is if your game takes too many characters and you line goes over 8191 characters. This is very bad as it can just crash your process, so if you want to output some environment details for example, you can use a separate thread that outputs those. For example,
+
+```Batch
+START /B "" %0 RENDER_PROPS
+"%~F0" CONTROL > "%TEMP%\%~n0_sig.txt" | "%~F0" MENU < "%TEMP%\%~n0_sig.txt"
+```
+
+You can see this in my platformer Momodora Lunar Glow [here](https://github.com/thelowsunoverthemoon/MomodoraLunarGlow/tree/main).
+
+<img src="img/momo.gif">
+
+The bottom section of sprites (the cat and bottom border) are outputted using ```RENDER_PROPS```, or else it would go over the 8191 limit. These design choices are based on what sort of game you are writing and what performance you have seen. For example, with separate threads, you can cleanly separate logic, and  also potentially have less environment variables for each thread which can improve performance since since ```SET``` degrades over time with a  larger environment. On the other hand, starting more threads means more overhead overall and this also cause all the threads to slow down. So it's a balance based on what your game needs.
+
+Another variation is to use the same process in ```GAME```. Currently, ```GAME``` runs in a different ```CMD``` process. The pipe blocks until the threads are done, so we do return to ```MAIN```, but we don't have the same environment. Everything ```GAME``` computed (score, level, player position) is gone, unless you write it to a file, ```%ERRORLEVEL%```, or something similar.
+
+To understand the new trick, it helps to understand how ```CMD``` actually run a pipe. Each side is run in a new ```CMD``` process. If the side is a program, ```CMD``` just starts it. If the side is a block in parentheses, ```CMD``` starts whatever program the ```%COMSPEC%``` variable points to, normally ```C:\Windows\system32\cmd.exe```, like this:
+
+```
+%COMSPEC% /S /D /c" ( your block )"
+```
+
+However, if ```%COMSPEC%``` points to your own Batch file, ```CMD``` doesn't start a new process at all. It runs your Batch file inside the current process, with ```/S /D /c" ( your block )"``` as the arguments, kind of like a ```GOTO``` to the top of the file, except the arguments are now ```/S /D /c" ( your block )"```. Tangentially, please do not overwrite environment variables without good cause, as they can cause a variety of things to go wrong. For example, a common mistake is to overwrite ```%TIME%```. It's a bad practice. Anyways, we put this as the very first line:
+
+```Batch
+IF /I "%~1" == "/S" GOTO :HOOK
+```
+
+Now ```:HOOK``` runs in our process, with our variables, while the pipe is still connected. Here is the example from the top using this. ```CONTROL``` still runs in its own process (it has to, since ```XCOPY``` blocks), but ```GAME``` now runs inside the main script, so when the game ends, ```number``` keeps the value it got in ```GAME```.
+
+```Batch
+@ECHO OFF
+IF /I "%~1" == "/S" (
+    GOTO :HOOK
+)
+SETLOCAL ENABLEDELAYEDEXPANSION
+IF NOT defined save.comspec (
+    SET "save.comspec=%COMSPEC%"
+) else (
+    SET "COMSPEC=%save.comspec%"
+)
+FOR /F %%A in ('ECHO PROMPT $E^| CMD') DO SET "\e=%%A"
+IF NOT "%~1" == "" (
+    GOTO :%~1
+)
+COPY NUL "%TEMP%\%~n0_signal.txt" >NUL
+
+:MAIN
+SET /A "state=12", "number=0"
+ECHO State Before: %state%, %number%
+ECHO Press A, B, or C. Press E to exit.
+
+CALL :RUN
+
+ECHO State After: %state%, %number%
+PAUSE
+EXIT /B
+
+:RUN
+SET "COMSPEC=%~F0"
+"%SystemRoot%\System32\cmd.exe" /D /C ""%~F0" CONTROL" >"%TEMP%\%~n0_signal.txt" | (BREAK)
+
+:HOOK
+SET "COMSPEC=%save.comspec%"
+CALL :GAME <"%TEMP%\%~n0_signal.txt"
+EXIT /B
+
+:GAME
+FOR %%a in (0 1 2 3 4 5 6 7 8 9) DO FOR %%b in (0 1 2 3 4 5 6 7 8 9) DO FOR %%c in (0 1 2 3 4 5 6 7 8 9) DO FOR %%d in (0 1 2 3 4 5 6 7 8 9) DO FOR %%e in (0 1 2 3 4 5 6 7 8 9) DO FOR %%f in (0 1 2 3 4 5 6 7 8 9) DO (
+    SET /P "input="
+    IF defined input (
+        ECHO You pressed !input!
+        IF "!input!" == "E" (
+            GOTO :GAME_END
+        )
+        SET "input="
+    )
+    SET /A "number=(number + 1) %% 3"
+    TITLE Number !number!
+)
+GOTO :GAME
+
+:GAME_END
+<NUL SET /P "=%\e%[6n"
+EXIT /B
+
+:CONTROL
+FOR /L %%C in () DO (
+    SET "key="
+    FOR /F "delims=" %%A in ('XCOPY /W "%~F0" "%~F0" 2^>NUL') DO (
+        IF NOT defined key (
+            SET "key=%%A"
+        )
+    )
+    SET "key=!key:~-1!"
+    IF "!key!" == "%\e%" (
+        EXIT
+    )
+    FOR %%K in (A B C E) DO (
+        IF /I "!key!" == "%%K" (
+            <NUL SET /P ".=%%K"
+        )
+    )
+)
+GOTO :EOF
+
+```
+
+This is a pretty different method. ```(BREAK)``` is a block that does nothing, but it's the important part (you can also use any command you want, except ```REM``` for some reason). A pipe runs each block through ```%COMSPEC%```, and since ```%COMSPEC%``` is our file, that block becomes "run ```:HOOK``` in this process". The first thing ```:HOOK``` does is set ```%COMSPEC%``` back since if we forget, every pipe, block and ```FOR /F``` after that will also jump into our file. The left side has to be a program, not a block, which is why it's ```"%SystemRoot%\System32\cmd.exe" /D /C ...``` instead of just ```"%~F0" CONTROL```. If the left side were a block, it would also get hooked, and it would run first. And since we can't ```EXIT``` out since it's the same process now, I use nested ```FOR``` loops to simulate a ```while```, see this article on while loops [here](https://www.dostips.com/forum/viewtopic.php?t=3487). The rest is very similar to the classic two process version.
 
 ## Credits
 
