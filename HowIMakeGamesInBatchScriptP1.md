@@ -346,7 +346,7 @@ IF NOT defined save.comspec (
     SET "COMSPEC=%save.comspec%"
 )
 FOR /F %%A in ('ECHO PROMPT $E^| CMD') DO SET "\e=%%A"
-IF NOT "%~1" == "" (
+IF not "%~1" == "" (
     GOTO :%~1
 )
 COPY NUL "%TEMP%\%~n0_signal.txt" >NUL
@@ -394,7 +394,7 @@ EXIT /B
 FOR /L %%C in () DO (
     SET "key="
     FOR /F "delims=" %%A in ('XCOPY /W "%~F0" "%~F0" 2^>NUL') DO (
-        IF NOT defined key (
+        IF not defined key (
             SET "key=%%A"
         )
     )
