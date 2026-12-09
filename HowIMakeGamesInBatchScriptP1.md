@@ -169,7 +169,7 @@ Reading this is simple in the ```GAME``` process. Just use ```SET /P``` to read 
 )
 ```
 
-The disadvantage of this is that ```CHOICE``` or ```XCOPY /W``` can only read one key at a time, and can't read characters like arrow keys. For those situations, an option is to use ```POWERSHELL```, or any of the languages with Windows API access (C# via ```csc```, JScript, VBScript, etc.). For example, if you need more than one key:
+The disadvantage of this is that ```CHOICE``` or ```XCOPY /W``` can only read one key at a time, and can't read characters like arrow keys or mouse input. For those situations, an option is to use ```POWERSHELL```, or any of the languages with Windows API access (C# via ```csc```, JScript, VBScript, etc.). For example, if you need more than one key:
 
 ```Powershell
 SET $input=POWERSHELL ^
@@ -205,7 +205,7 @@ SET /A "a=1",^
 
 ```
 
-While this means your program won't be pure Batch, and some environments block Powershell, this is a clean way to do multi character inputs. Using this logic, we can get combinations of inputs and parse it using string substitution for example.
+While this means your program won't be pure Batch, and some environments block Powershell, this is a clean way to do multi character inputs and mouse input (not shown but it is quite easy). However, there does exist an extremely ugly method to get these capabilities in Batch Script using the little known ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). See the [Variations](#Variations) for more info. Using this logic, we can get combinations of inputs and parse it using string substitution for example.
 
 ```Batch
 IF defined input (
@@ -413,6 +413,17 @@ GOTO :EOF
 ```
 
 This is a pretty different method. ```(BREAK)``` is a block that does nothing, but it's the important part (you can also use any command you want, except ```REM``` for some reason). A pipe runs each block through ```%COMSPEC%```, and since ```%COMSPEC%``` is our file, that block becomes "run ```:HOOK``` in this process". The first thing ```:HOOK``` does is set ```%COMSPEC%``` back since if we forget, every pipe, block and ```FOR /F``` after that will also jump into our file. The left side has to be a program, not a block, which is why it's ```"%SystemRoot%\System32\cmd.exe" /D /C ...``` instead of just ```"%~F0" CONTROL```. If the left side were a block, it would also get hooked, and it would run first. And since we can't ```EXIT``` out since it's the same process now (and we can't ```GOTO``` out of a ```FOR /L``` infinite loop), I use nested ```FOR``` loops to simulate a ```while```, see this article on while loops [here](https://www.dostips.com/forum/viewtopic.php?t=3487). The rest is very similar to the classic two process version. Another pro of this version is that it spawns 1 less process since we don't need a separate process for ```GAME``` anymore.
+
+### Native Arrow Keys and Mouse
+
+There is an extremely ugly way to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
+
+However, with Windows 10, it introduces a console flag that allows any keys to emit a certain escape sequences. So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The problem is that ```CMD``` saves the console mode and restores after running a command. So, we need to use ```START /B``` so we keep the VT input flag on. However, not everyone has ```WSL``` it installed. For example:
+
+```Batch
+```
+
+Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). This method is much uglier and slower, because it relies on 
 
 ## Credits
 
