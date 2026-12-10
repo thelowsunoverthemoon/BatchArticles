@@ -82,7 +82,7 @@ This means that if the first argument isn't empty, then we go to that label. So 
 You may ask, why are we redirecting to a file if we are also using a pipe? Doesn't the ```stdout``` get redirected to a file?
 The answer is that we want to block the main thread from exiting since we want to return to it afterward. Consider the situation where the game ends. For example, you want to go back to a menu. A pipe starts separate ```CMD``` processes for each of it's children in the same window, and since ```%~F0``` starts the batch file in the same process (Note: it does not return to the same process afterwards), using a pipe means that that whole command doesn't return until all the threads have exited. Thus, you can see from this example, we return to ```ECHO Game End``` and do whatever we want there.
 
-You may also ask why are we redirecting the file and not just utilizing the pipe to read ```stdin```? The reason being is that if we do that, the game goes back to being turn based. Since ```SET /P``` is blocking. However if we redirect a file into it, ```SET /P``` becomes non blocking since when redirected it will read the next unread line, and if there isn't one, it returns straight away with nothing. Therefore, we redirect the ```CONTROL``` ```stdout``` into a file, and redirect that file as ```stdin``` into ```GAME```, so we can continuously read and input at the same time. However, in this structure, if you press keys faster than your game loop runs, the inputs can clump up (eg ```AAA```) since the "the next unread line" is everything written since the last read. Tangentially, some interesting behaviour is that SET /P also reads at most 1023 characters at once, so if your game is insanely slow, the keys come in chunks of 1023 (but the next read carries on where the last one stopped, so none are lost).
+You may also ask why are we redirecting the file and not just utilizing the pipe to read ```stdin```? The reason being is that if we do that, the game goes back to being turn based. Since ```SET /P``` is blocking. However if we redirect a file into it, ```SET /P``` becomes non blocking since when redirected it will read the next unread line, and if there isn't one, it returns straight away with nothing. Therefore, we redirect the ```CONTROL``` ```stdout``` into a file, and redirect that file as ```stdin``` into ```GAME```, so we can continuously read and input at the same time. However, in this structure, if you press keys faster than your game loop runs, the inputs can clump up (eg ```AAA```) since the "the next unread line" is everything written since the last read. Tangentially, some interesting behaviour is that ```SET /P``` also reads at most 1023 characters at once, so if your game is insanely slow, the keys come in chunks of 1023 (but the next read carries on where the last one stopped, so none are lost).
 
 An alternative setup is to use ```START /B``` and ```CMD /C```. ```START /B``` starts  a process in the same window but is non blocking. In this setup, the last thread has to be a blocking one to get the same blocking behaviour. Yet, in ```CONTROL``` we typically have an infinite ```FOR``` loop to get input. We need to use the ```EXIT``` command, but that also exits out of the whole window. So we need a blocking command that also starts a new process so we can ```EXIT``` out, which is ```CMD /C```. However, syntactically this is much uglier. Now, ```GAME``` and ```CONTROL``` are reversed. This actually depends on what sort of input method you're using. In the typical setup of using ```CHOICE```, I reverse it because ```CHOICE``` is blocking, so we need one more input to unblock it to ```EXIT``` so ```CONTROL``` is guaranteed to still be alive after ```GAME``` dies. Whichever process outlives the other has to be the one the parent blocks on, or else the ```MAIN``` process commands start executing.
 
@@ -364,7 +364,7 @@ EXIT /B
 
 :RUN
 SET "COMSPEC=%~F0"
-"%SystemRoot%\System32\cmd.exe" /D /C ""%~F0" CONTROL" >"%TEMP%\%~n0_signal.txt" | (BREAK)
+CMD /D /C ""%~F0" CONTROL" >"%TEMP%\%~n0_signal.txt" | (BREAK)
 
 :HOOK
 SET "COMSPEC=%save.comspec%"
@@ -545,7 +545,127 @@ C:\Users\me\arrow.bat (Y/N)? A
 
 Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` deletes the copy and starts a new ```XCOPY``` when that happens (since the command will end).
 
-Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). This method is much uglier and slower, because it relies on TODO
+Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). This method is much uglier and slower, because it relies on the ```TITLE``` of the console (so the ```TITLE``` will keep changing and you can't have your own) and it uses ```TASKLIST``` to read it so it's not as responsive as the pipe based methods we discussed above. However, it doesn't need to use ```WSL``` and is truly "pure Batch", and it handles all characters (eg %) and differentiates between capitals, since we are receiving that directly from ```DISPDIAG```.
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+IF not "%~1" == "" (
+    GOTO :%~1
+)
+
+FOR /F %%e in ('ECHO PROMPT $E^| cmd') DO (
+    SET "E=%%e"
+)
+(SET LF=^
+%=empty=%
+)
+
+SET "mark=TK%RANDOM%"
+SET "seq=1"
+DEL "%TEMP%\%~n0_stop" 2>NUL
+COPY NUL "%TEMP%\%~n0_r1.txt" >NUL
+COPY NUL "%TEMP%\%~n0_r2.txt" >NUL
+
+TITLE %mark%_0:
+FOR /L %%t in (1,1,20) DO (
+    IF not defined owner (
+        FOR /F "tokens=2 delims=," %%p in ('TASKLIST /FO CSV /NH /FI "WINDOWTITLE eq %mark%_0:"') DO (
+            SET "owner=%%~p"
+        )
+    )
+)
+IF not defined owner (
+    ECHO Could not find this window. In Windows Terminal, keep this tab in front.
+    EXIT /B
+)
+
+ECHO Press any key. Esc quits.
+<NUL SET /P "=%E%]0;%mark%_1:"
+START /B "" DISPDIAG -testacpi
+START /B "" CMD /D /C ""%~F0" READER 1 %owner% %mark%" <NUL >NUL 2>&1
+START /B "" CMD /D /C ""%~F0" READER 2 %owner% %mark%" <NUL >NUL 2>&1
+
+:LOOP
+SET /A "next=seq + 1"
+<NUL SET /P "=%E%\!out!%E%]0;%mark%_!next!:"
+SET "out="
+
+:WAIT
+SET "got="
+FOR %%r in (1 2) DO (
+    IF not defined got (
+        SET "line="
+        (
+            SET /P "line=" <"%TEMP%\%~n0_r%%r.txt"
+        ) 2>NUL
+        IF defined line (
+            IF not "!line:%mark%_%seq%:=!" == "!line!" (
+                SET "got=!line:*%mark%_%seq%:=!"
+            )
+        )
+    )
+)
+IF not defined got (
+    GOTO :WAIT
+)
+
+SET "got=!got:*KEY: =!"
+FOR /L %%k in (1,1,8) DO (
+    IF "!got:~1,8!" == "Code: 0x" (
+        SET "ch=!got:~0,1!"
+        SET "code=!got:~9,2!"
+        SET "got=!got:~31!"
+        CALL :KEY
+    )
+)
+IF defined quit (
+    GOTO :QUIT
+)
+SET "seq=%next%"
+GOTO :LOOP
+
+:KEY
+IF "!code!" == "1b" (
+    SET "quit=1"
+) else IF "!code!" == "26" (
+    SET "out=!out!UP arrow!LF!"
+) else IF "!code!" == "28" (
+    SET "out=!out!DOWN arrow!LF!"
+) else IF "!code!" == "25" (
+    SET "out=!out!LEFT arrow!LF!"
+) else IF "!code!" == "27" (
+    SET "out=!out!RIGHT arrow!LF!"
+) else IF "!code!" == "10" (
+    GOTO :EOF
+) else IF "!code!" == "11" (
+    GOTO :EOF
+) else IF "!code!" == "12" (
+    GOTO :EOF
+) else (
+    SET "out=!out!!ch!!LF!"
+)
+GOTO :EOF
+
+:QUIT
+<NUL SET /P "=%E%\!out!"
+COPY NUL "%TEMP%\%~n0_stop" >NUL
+TITLE %ComSpec%
+ECHO Game End
+PAUSE
+EXIT /B
+
+:READER
+FOR /L %%i in () DO (
+    IF exist "%TEMP%\%~n0_stop" (
+        EXIT
+    )
+    TASKLIST /V /FO CSV /NH /FI "PID eq %3" /FI "WINDOWTITLE eq %4_*" >"%TEMP%\%~n0_r%2.tmp" 2>NUL
+    MOVE /Y "%TEMP%\%~n0_r%2.tmp" "%TEMP%\%~n0_r%2.txt" >NUL 2>&1
+)
+```
+
+TODO Explain
 
 ## Credits
 
