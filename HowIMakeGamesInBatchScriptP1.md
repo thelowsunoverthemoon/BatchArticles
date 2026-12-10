@@ -670,8 +670,10 @@ FOR /L %%i in () DO (
 TODO Explain
 
 ### Native Mouse
-Add simple Powershell
-mouse clicks
+* Add simple Powershell
+* metnion WSH and DISPDIAG veresion (add dispdiag), easy to extend with that one sequence
+* mouse clicks only
+* mouse position with 2 clicks 
 
 ## Credits
 
