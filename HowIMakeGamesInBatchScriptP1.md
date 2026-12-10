@@ -169,7 +169,7 @@ Reading this is simple in the ```GAME``` process. Just use ```SET /P``` to read 
 )
 ```
 
-The disadvantage of this is that ```CHOICE``` or ```XCOPY /W``` can only read one key at a time, and can't read characters like arrow keys or mouse input. For those situations, an option is to use ```POWERSHELL```, or any of the languages with Windows API access (C# via ```csc```, JScript, VBScript, etc.). For example, if you need more than one key:
+The disadvantage of this is that ```CHOICE``` or ```XCOPY /W``` can only read one key at a time, and can't read special keys like arrow keys or mouse input. For those situations, an option is to use ```POWERSHELL```, or any of the languages with Windows API access (C# via ```csc```, JScript, VBScript, etc.). For example, if you need more than one key:
 
 ```Powershell
 SET $input=POWERSHELL ^
