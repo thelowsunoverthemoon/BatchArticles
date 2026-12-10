@@ -590,7 +590,7 @@ START /B "" CMD /D /C ""%~F0" READER 2 %owner% %mark%" <NUL >NUL 2>&1
 
 :LOOP
 SET /A "next=seq + 1"
-<NUL SET /P "=%E%\!out!%E%]0;%mark%_!next!:"
+<NUL SET /P "=%E%\!out!%E%]0;%mark%_%next%:"
 SET "out="
 
 :WAIT
@@ -652,7 +652,7 @@ GOTO :EOF
 :QUIT
 <NUL SET /P "=%E%\!out!"
 COPY NUL "%TEMP%\%~n0_stop" >NUL
-TITLE %ComSpec%
+
 ECHO Game End
 PAUSE
 EXIT /B
