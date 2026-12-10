@@ -28,6 +28,7 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * SETX: https://www.dostips.com/forum/viewtopic.php?f=3&t=5083&p=29897#p29897
 * Undocumented Wildcards: https://www.dostips.com/forum/viewtopic.php?t=6207
 * Efficient While Loops: https://www.dostips.com/forum/viewtopic.php?t=3487
+* Chimeras: https://www.dostips.com/forum/viewtopic.php?style=29&t=5543&start=60
 * Particle Effects: https://www.dostips.com/forum/viewtopic.php?f=3&t=7447&p=49439#p49439
 * Reading from Sequences that output to stdin: https://www.dostips.com/forum/viewtopic.php?t=9454
 * Math Library: https://www.dostips.com/forum/viewtopic.php?f=3&t=5819
