@@ -6,13 +6,7 @@ I've created many games in Batch Script in many genres like platformer games, pu
 <img src="img/prism.gif" >
 <img src="img/neocircuit.gif" >
 
-There are 3 main topics I want to cover:
-
-* Multithreading: which gives us non blocking input, so you're not limited to turn based games
-* VT100 escape sequences and Sixels: which gives us colorful graphics
-* Everything Else: Music, Hitboxes etc.
-
-This tutorial will cover multithreading.
+The 3 main topics I want to cover are multithreading: which gives us non blocking input, so you're not limited to turn based games, colour graphics: using VT100 escape sequences and Sixels, and everything else: music, hitboxes, etc. This tutorial will cover multithreading.
 
 ## Table of Contents
 * [Basic Multithreading](#basic-multithreading)
