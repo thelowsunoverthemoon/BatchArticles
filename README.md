@@ -19,6 +19,7 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * Advanced Multithreading: https://www.dostips.com/forum/viewtopic.php?f=3&t=6601&p=63390#p63390
 * Efficient Powershell Input: https://www.dostips.com/forum/viewtopic.php?f=3&t=6936
 * Alternate Data Streams: https://www.dostips.com/forum/viewtopic.php?t=6185
+* FORFILES command: https://ss64.com/nt/forfiles.html
 * Macros: https://www.dostips.com/forum/viewtopic.php?f=3&t=2518
 * Space Removal in Strings: https://www.dostips.com/forum/viewtopic.php?p=60054
 * Arbitrary Character Generation: https://www.dostips.com/forum/viewtopic.php?t=3857
