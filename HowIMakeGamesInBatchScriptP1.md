@@ -12,12 +12,25 @@ There are 3 main topics I want to cover:
 * VT100 escape sequences and Sixels: which gives us colorful graphics
 * Everything Else: Music, Hitboxes etc.
 
-## Multithreading
+This tutorial will cover multithreading.
 
-This tutorial will cover multithreading. Most games in Batch are turn based. This is because all the conventional ways of getting input, such as ```CHOICE``` or ```SET /P``` stop the program. That's fine for turn based games where nothing really happens in between turns. But how about something like Pacman. Without real time capabilities, that means the game only runs when you input something. The ghosts don't chase you until you move. So then how do I create programs such as this?
+## Table of Contents
+* [Basic Multithreading](#basic-multithreading)
+* [Input Functions](#input-functions)
+* [Quitting](#quitting)
+* [Variations](#variations)
+  * [Arbitrary Threads](#arbitrary-threads)
+  * [Same Thread](#same-thread)
+  * [Native Arrow Keys](#native-arrow-keys)
+  * [Native Mouse](#native-mouse)
+* [Credits](#credits)
+
+
+## Basic Multithreading
+
+Most games in Batch are turn based. This is because all the conventional ways of getting input, such as ```CHOICE``` or ```SET /P``` stop the program. That's fine for turn based games where nothing really happens in between turns. But how about something like Pacman. Without real time capabilities, that means the game only runs when you input something. The ghosts don't chase you until you move. So then how do I create programs such as this?
 
 <img src="img/pacman.gif" >
-
 
 There's animations happening while I'm playing the game. The core idea is multithreading. We want two threads happening at once. One thread continually polls for user input from ```stdin```, and outputs it to ```stdout```. A game logic thread then reads that from it's ```stdin```. This other thread is non blocking, so things can happen in between inputs. A typical setup is to start two new threads like below. This program continually updates the window title from 1 to 3. While it does, you can enter A, B, C, or E to show the input on the console. Pressing E will quit the program. You many notice that you have to press one of the keys again to exit the script. There will be more on that in the [Quitting](#Quitting) section.
 
@@ -416,7 +429,7 @@ This is a pretty different method. ```(BREAK)``` is a block that does nothing, b
 
 ### Native Arrow Keys
 
-There is an extremely ugly way to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
+This is really easy to do with Powershell or similar in the same way shown in [Input Functions](#input-functions). However, there is an extremely ugly way to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
 
 However, with Windows 10, it introduces a console flag that allows cursor / control keys to emit certain escape sequences. From the [documentation](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences):
 
