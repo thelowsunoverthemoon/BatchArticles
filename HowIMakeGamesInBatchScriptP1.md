@@ -318,7 +318,7 @@ The bottom section of sprites (the cat and bottom border) are outputted using ``
 
 ### Same Thread
 
-Another variation is to use the same process in ```GAME```. Currently, ```GAME``` runs in a different ```CMD``` process. The pipe blocks until the threads are done, so we do return to ```MAIN```, but we don't have the same environment. Everything ```GAME``` computed (score, level, player position) is gone, unless you write it to a file, ```%ERRORLEVEL%```, or something similar.
+Another variation is to use the same process in ```GAME```. Currently, ```GAME``` runs in a different ```CMD``` process. The pipe blocks until the threads are done, so we do return to ```MAIN```, but we don't have the same environment. The environment of ```GAME``` (eg player health) is lost, unless you write it to a file, ```%ERRORLEVEL%```, or something similar.
 
 To understand the new trick, it helps to understand how ```CMD``` actually run a pipe. Each side is run in a new ```CMD``` process. If the side is a program, ```CMD``` just starts it. If the side is a block in parentheses, ```CMD``` starts whatever program the ```%COMSPEC%``` variable points to, normally ```C:\Windows\system32\cmd.exe```, like this:
 
