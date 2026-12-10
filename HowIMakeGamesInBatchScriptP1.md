@@ -79,8 +79,10 @@ IF not "%~1" == "" (
 
 This means that if the first argument isn't empty, then we go to that label. So in this case, each of the threads go to ```CONTROL``` and ```GAME``` respectively. Technically this is just to keep the logic inside one file. One could also start separate files containing those threads as well.
 
-You may also ask, why are we redirecting to a file if we are also using a pipe? Doesn't the ```stdout``` get redirected to a file?
+You may ask, why are we redirecting to a file if we are also using a pipe? Doesn't the ```stdout``` get redirected to a file?
 The answer is that we want to block the main thread from exiting since we want to return to it afterward. Consider the situation where the game ends. For example, you want to go back to a menu. A pipe starts separate ```CMD``` processes for each of it's children in the same window, and since ```%~F0``` starts the batch file in the same process (Note: it does not return to the same process afterwards), using a pipe means that that whole command doesn't return until all the threads have exited. Thus, you can see from this example, we return to ```ECHO Game End``` and do whatever we want there.
+
+You may also ask why are we redirecting the file and not just utilizing the pipe to read ```stdin```? The reason being is that if we do that, the game goes back to being turn based. Since ```SET /P``` is blocking. However if we redirect a file into it, ```SET /P``` becomes non blocking. ```SET /P``` reads the next unread line. Therefore, we redirect the ```CONTROL``` ```stdout``` into a file, and redirect that file as ```stdin``` into ```GAME```, so we can continuously read and input at the same time. However, in this structure, if you press keys faster than your game loop runs, you can miss player inputs.
 
 An alternative setup is to use ```START /B``` and ```CMD /C```. ```START /B``` starts  a process in the same window but is non blocking. In this setup, the last thread has to be a blocking one to get the same blocking behaviour. Yet, in ```CONTROL``` we typically have an infinite ```FOR``` loop to get input. We need to use the ```EXIT``` command, but that also exits out of the whole window. So we need a blocking command that also starts a new process so we can ```EXIT``` out, which is ```CMD /C```. However, syntactically this is much uglier. Now, ```GAME``` and ```CONTROL``` are reversed. This actually depends on what sort of input method you're using. In the typical setup of using ```CHOICE```, I reverse it because ```CHOICE``` is blocking, so we need one more input to unblock it to ```EXIT``` so ```CONTROL``` is guaranteed to still be alive after ```GAME``` dies. Whichever process outlives the other has to be the one the parent blocks on, or else the ```MAIN``` process commands start executing.
 
@@ -88,8 +90,6 @@ An alternative setup is to use ```START /B``` and ```CMD /C```. ```START /B``` s
 (START /B "" "%~F0" GAME <"%temp%\%~n0_signal.txt")
 CMD /C ""%~F0" CONTROL >"%temp%\%~n0_signal.txt""
 ```
-
-You may ask why are we redirecting the file and not just utilizing the pipe to read ```stdin```? The reason being is that if we do that, the game goes back to being turn based. Since ```SET /P``` is blocking. However if we redirect a file into it, ```SET /P``` becomes non blocking. ```SET /P``` reads the next unread line. Therefore, we redirect the ```CONTROL``` ```stdout``` into a file, and redirect that file as ```stdin``` into ```GAME```, so we can continuously read and input at the same time. However, in this structure, if you press keys faster than your game loop runs, you can miss player inputs.
 
 ## Input Functions
 
@@ -418,12 +418,134 @@ This is a pretty different method. ```(BREAK)``` is a block that does nothing, b
 
 There is an extremely ugly way to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
 
-However, with Windows 10, it introduces a console flag that allows any keys to emit a certain escape sequences. So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The problem is that ```CMD``` saves the console mode and restores after running a command it blocks for. So, we need to use ```START /B``` so we keep the VT input flag on for an arbitrary amount of time (and it'll be switched off after it ends). Thus the cons of this method is that not everyone has ```WSL``` it installed, and it's a bit unreliable because it relies on timing to get the VT input flag. For example:
+However, with Windows 10, it introduces a console flag that allows cursor / control keys to emit certain escape sequences. From the [documentation](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences):
+
+| Key | Characters |
+| ------------- | ------------- |
+| Up | ```ESC [ A``` |
+| Down | ```ESC [ B``` |
+| Right | ```ESC [ C``` |
+| Left | ```ESC [ D``` |
+
+So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The cons of this method is that not everyone has ```WSL``` it installed, it's quite heavy to open up ```WSL``` just for this, and it uses a bit of Bash so technically it's not really "native". However, the Bash is just for timing, you can replace it with an long ```PING``` if you really wanted to (but can be less reliable). For example:
 
 ```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+IF not "%~1" == "" (
+    GOTO :%~1
+)
+
+DEL "%TEMP%\%~n0_ready" "%TEMP%\%~n0_go" "%TEMP%\%~n0_done" 2>NUL
+START /B "" "%SystemRoot%\System32\cmd.exe" /D /C ""%~F0" HOLD"
+
+:WAIT_READY
+IF exist "%TEMP%\%~n0_done" (
+    ECHO WSL did not start.
+    PAUSE
+    EXIT /B
+)
+IF not exist "%TEMP%\%~n0_ready" (
+    GOTO :WAIT_READY
+)
+START /B "" "%SystemRoot%\System32\cmd.exe" /D /C ""%~F0" MAIN"
+EXIT
+
+:HOLD
+CD /D "%TEMP%"
+WSL -e sh -c "touch '%~n0_ready'; while [ ! -e '%~n0_go' ]; do sleep 0.05; done"
+COPY NUL "%TEMP%\%~n0_done" >NUL
+EXIT /B
+
+:MAIN
+COPY NUL "%TEMP%\%~n0_go" >NUL
+
+:WAIT_DONE
+IF not exist "%TEMP%\%~n0_done" (
+    GOTO :WAIT_DONE
+)
+DEL "%TEMP%\%~n0_ready" "%TEMP%\%~n0_go" "%TEMP%\%~n0_done"
+
+ECHO Press any key. N quits.
+"%~F0" CONTROL >"%TEMP%\%~n0_signal.txt" | "%~F0" GAME <"%TEMP%\%~n0_signal.txt"
+ECHO Game End
+PAUSE
+
+EXIT /B
+
+:GAME
+FOR /L %%# in () DO (
+    SET "key="
+    SET /P "key="
+    IF defined key (
+        SET "key=!key:*(Y/N)? =!"
+    )
+    IF defined key (
+        IF "!key:~1!" == "" (
+            CALL :KEY
+        )
+    )
+)
+
+:KEY
+IF "!last!" == "[" (
+    SET "last="
+    IF "!key!" == "A" (
+        ECHO UP arrow
+        GOTO :EOF
+    ) else IF "!key!" == "B" (
+        ECHO DOWN arrow
+        GOTO :EOF
+    ) else IF "!key!" == "C" (
+        ECHO RIGHT arrow
+        GOTO :EOF
+    ) else IF "!key!" == "D" (
+        ECHO LEFT arrow
+        GOTO :EOF
+    )
+)
+IF "!key!" == "[" (
+    SET "last=["
+    GOTO :EOF
+)
+ECHO !key!
+IF /I "!key!" == "N" (
+    EXIT
+)
+GOTO :EOF
+
+:CONTROL
+FOR /L %%C in () DO (
+    DEL "%TEMP%\%~n0_copy\%~nx0" 2>NUL
+    XCOPY /P "%~F0" "%TEMP%\%~n0_copy\" 2>NUL
+    IF not exist "%TEMP%\%~n0_copy\%~nx0" (
+        EXIT
+    )
+)
 ```
 
-Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). This method is much uglier and slower, because it relies on 
+To explain the code, it relies on the fact that ```CMD``` saves the console mode and restores it after running a command it blocks for. For example, before starting the two sides of a pipe. ```START /B``` isn't waited for, so the mode is left alone for that. This means that a ```CMD``` that started while VT input was on will switch it back on before every program it runs. So all we need is to start one ```CMD``` while WSL is running, and run the game from that one. WSL can then exit and switch VT input off, and our ```CMD``` switches it back on before every program it runs from then on.
+
+The tricky part is the timing. ```MAIN``` has to start while WSL is running, and the game can't start until WSL has exited, since WSL reads the keyboard while it runs. So we can create temporary files as an easy solution:
+
+1. The launcher starts ```HOLD``` with ```START /B```, and waits for ```_ready```.
+2. ```HOLD``` runs WSL and waits for it. On the Linux side, ```touch``` makes ```_ready```, then it waits until ```_go``` exists. All this time, VT input is on.
+3. The launcher sees ```_ready``` and starts ```MAIN```. So ```MAIN``` starts with VT input on.
+4. ```MAIN``` makes ```_go```, so the Linux side ends and WSL exits. ```MAIN``` waits for ```_done```.
+5. ```HOLD``` makes ```_done``` only after ```WSL``` returns, so by then ```wsl.exe``` is gone, and so is the moment it switches VT input off.
+6. ```MAIN``` starts the pipe. Before starting both sides, it puts its mode back, so VT input is on again, and ```CONTROL``` keeps it on before every ```XCOPY```.
+
+For reading keys, I use ```XCOPY /P``` since arrow keys arrive as three keys at once. ```CHOICE``` empties the input when it starts and keeps only the first key, and ```XCOPY /W``` does one read and keeps only the first character. ```XCOPY /P``` has the advantage that it reads them one at a time and keeps anything typed ahead. The other advantage is that there's no continuous looping of ```XCOPY``` since it blocks until Y or N is hit. For example, if I put in a UP arrow, it comes out like this:
+
+```
+C:\Users\me\arrow.bat (Y/N)? ESC
+C:\Users\me\arrow.bat (Y/N)? [
+C:\Users\me\arrow.bat (Y/N)? A
+```
+
+Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` deletes the copy and starts a new ```XCOPY``` when that happens (since the command will end).
+
+Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). This method is much uglier and slower, because it relies on TODO
 
 ## Credits
 
