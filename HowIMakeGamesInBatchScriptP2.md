@@ -3,6 +3,17 @@
 ## Introduction
 This is the second part of my guide to making games in Batch Script ([part 1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md)), and covers graphics: how to get colourful graphics in your games. However, some of these methods only apply to Windows 10+ as they rely on VT100 escape sequence support (specifically Windows 10 version 1511+. Note that 1511 didn't support true 24 bit RGB colours but still accepted the sequences, Conhost just rounded the colours to the original 16 colour palette; 24 bit "True Colour" support was added in 1703), but they would still work if using a terminal emulator that supports those sequences.
 
+## Table of Contents
+* [Font](#font)
+* [VT100 Escape Sequences](#vt100-escape-sequences)
+  * [Before VT100](#before-vt100)
+  * [Prerequisites](#prerequisites)
+  * [Clearing](#clearing)
+  * [Colours](#colours)
+  * [Positioning](#positioning)
+* [Sixels](#sixels)
+* [Code Pages](#code-pages)
+  
 ## Font
 
 Changing the font can be useful when you have a custom font with sprites, for example. Font changing can be done by using the [REG](https://ss64.com/nt/reg.html) family of commands. These commands edit the registry, which contains configurations for the operating system, applications, and user preferences. Tangentially, these commands are quite useful for many of the annoying things in Windows. For example, disabling Cortana in Windows 10:
