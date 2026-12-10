@@ -427,7 +427,7 @@ However, with Windows 10, it introduces a console flag that allows cursor / cont
 | Right | ```ESC [ C``` |
 | Left | ```ESC [ D``` |
 
-So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The cons of this method is that not everyone has ```WSL``` it installed, it's quite heavy to open up ```WSL``` just for this, and it uses a bit of Bash so technically it's not really "native". However, the Bash is just for timing, you can replace it with an long ```PING``` if you really wanted to (but can be less reliable). For example:
+So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The cons of this method is that not everyone has ```WSL``` it installed, it's quite resource heavy to open up ```WSL``` just for this, and it uses a bit of Bash so technically it's not really "native". However, the Bash is just for timing, you can replace it with an long ```PING``` if you really wanted to (but can be less reliable). For example:
 
 ```Batch
 @ECHO OFF
@@ -544,6 +544,8 @@ C:\Users\me\arrow.bat (Y/N)? A
 ```
 
 Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` deletes the copy and starts a new ```XCOPY``` when that happens (since the command will end).
+
+<img width="767" height="470" alt="image" src="https://github.com/user-attachments/assets/656696db-1a07-4175-b3a3-76a92336855a" />
 
 Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). This method is much uglier and slower, because it relies on the ```TITLE``` of the console (so the ```TITLE``` will keep changing and you can't have your own) and it uses ```TASKLIST``` to read it so it's not as responsive as the pipe based methods we discussed above. However, it doesn't need to use ```WSL``` and is truly "pure Batch", and it handles all characters (eg %) and differentiates between capitals, since we are receiving that directly from ```DISPDIAG```.
 
