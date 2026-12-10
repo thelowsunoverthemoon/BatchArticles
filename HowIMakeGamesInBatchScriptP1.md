@@ -414,7 +414,7 @@ GOTO :EOF
 
 This is a pretty different method. ```(BREAK)``` is a block that does nothing, but it's the important part (you can also use any command you want, except ```REM``` for some reason). A pipe runs each block through ```%COMSPEC%```, and since ```%COMSPEC%``` is our file, that block becomes "run ```:HOOK``` in this process". The first thing ```:HOOK``` does is set ```%COMSPEC%``` back since if we forget, every pipe, block and ```FOR /F``` after that will also jump into our file. The left side has to be a program, not a block, which is why it's ```"%SystemRoot%\System32\cmd.exe" /D /C ...``` instead of just ```"%~F0" CONTROL```. If the left side were a block, it would also get hooked, and it would run first. And since we can't ```EXIT``` out since it's the same process now (and we can't ```GOTO``` out of a ```FOR /L``` infinite loop), I use nested ```FOR``` loops to simulate a ```while```, see this article on while loops [here](https://www.dostips.com/forum/viewtopic.php?t=3487). The rest is very similar to the classic two process version. Another pro of this version is that it spawns 1 less process since we don't need a separate process for ```GAME``` anymore.
 
-### Native Arrow Keys and Mouse
+### Native Arrow Keys
 
 There is an extremely ugly way to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
 
@@ -668,6 +668,10 @@ FOR /L %%i in () DO (
 ```
 
 TODO Explain
+
+### Native Mouse
+Add simple Powershell
+mouse clicks
 
 ## Credits
 
