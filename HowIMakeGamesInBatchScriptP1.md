@@ -423,9 +423,9 @@ This is a pretty different method. ```(BREAK)``` is a block that does nothing, b
 
 ### Native Arrow Keys
 
-This is really easy to do with Powershell or similar in the same way shown in [Input Functions](#input-functions). However, there is an extremely ugly way to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
+This is really easy to do with Powershell or similar in the same way shown in [Input Functions](#input-functions). However, there are uglier ways to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
 
-However, with Windows 10, it introduces a console flag that allows cursor / control keys to emit certain escape sequences. From the [documentation](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences):
+With Windows 10, it introduces a console flag that allows cursor / control keys to emit certain escape sequences. From the [documentation](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences):
 
 | Key | Characters |
 | ------------- | ------------- |
@@ -554,7 +554,7 @@ Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` d
 
 <img width="767" height="470" alt="image" src="https://github.com/user-attachments/assets/656696db-1a07-4175-b3a3-76a92336855a" />
 
-Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). This method is much uglier and slower, because it relies on the ```TITLE``` of the console (so the ```TITLE``` will keep changing and you can't have your own) and it uses ```TASKLIST``` to read it so it's not as responsive as the pipe based methods we discussed above. However, it doesn't need to use ```WSL``` and is truly "pure Batch", and it handles all characters (eg %) and differentiates between capitals, since we are receiving that directly from ```DISPDIAG```.
+Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). The problem with this method is that we utilize the ```TITLE``` so you can't have your own title, it can potentially create very large files (though in ```%TEMP%```), ```DISPDIAG``` has different options depending on Windows version, and there are some rules to follow to maximize the read speed. It's also much, much less clean than the classic multithreading version from [Basic Multithreading](#basic-multithreading). Here's an example with a simple "game":
 
 ```Batch
 @ECHO OFF
@@ -563,118 +563,115 @@ IF not "%~1" == "" (
     GOTO :%~1
 )
 
-FOR /F %%e in ('ECHO PROMPT $E^| cmd') DO (
-    SET "E=%%e"
-)
-(SET LF=^
-%=empty=%
+START /B "" CONHOST CMD /D /C CALL "%~F0" MAIN >"%TEMP%\%~n0.txt"
+EXIT /B
+
+:MAIN
+MODE CON COLS=80 LINES=25
+FOR /F %%e in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%e"
 )
 
-SET "mark=TK%RANDOM%"
-SET "seq=1"
-DEL "%TEMP%\%~n0_stop" 2>NUL
-COPY NUL "%TEMP%\%~n0_r1.txt" >NUL
-COPY NUL "%TEMP%\%~n0_r2.txt" >NUL
+SET "row="
+FOR /L %%x in (1,1,78) DO (
+    SET "row=!row!."
+)
+SET /A "px=39, py=12, seq=1"
+ECHO %\e%[?25l%\e%[25;2HArrows move, Esc quits.%\e%]0;1:
 
-TITLE %mark%_0:
-FOR /L %%t in (1,1,20) DO (
-    IF not defined owner (
-        FOR /F "tokens=2 delims=," %%p in ('TASKLIST /FO CSV /NH /FI "WINDOWTITLE eq %mark%_0:"') DO (
-            SET "owner=%%~p"
-        )
+START /B "" DISPDIAG -testacpi
+CALL :GAME <"%TEMP%\%~n0.txt"
+
+TITLE %~n0
+PAUSE
+EXIT /B
+
+:GAME
+SET /A "next=seq + 1"
+ECHO %\e%\!scr!%\e%]0;%next%:
+
+SET /A "after=px + 1"
+SET "scr=%\e%[36m"
+FOR /L %%y in (1,1,23) DO (
+    IF %%y == !py! (
+        SET "scr=!scr!%\e%[%%y;2H!row:~0,%px%!%\e%[33m@%\e%[36m!row:~%after%!"
+    ) else (
+        SET "scr=!scr!%\e%[%%y;2H!row!"
     )
 )
-IF not defined owner (
-    ECHO Could not find this window. In Windows Terminal, keep this tab in front.
-    EXIT /B
-)
-
-ECHO Press any key. Esc quits.
-<NUL SET /P "=%E%]0;%mark%_1:"
-START /B "" DISPDIAG -testacpi
-START /B "" CMD /D /C ""%~F0" READER 1 %owner% %mark%" <NUL >NUL 2>&1
-START /B "" CMD /D /C ""%~F0" READER 2 %owner% %mark%" <NUL >NUL 2>&1
-
-:LOOP
-SET /A "next=seq + 1"
-<NUL SET /P "=%E%\!out!%E%]0;%mark%_%next%:"
-SET "out="
 
 :WAIT
-SET "got="
-FOR %%r in (1 2) DO (
-    IF not defined got (
+SET "stop="
+FOR /L %%r in (1,1,100) DO (
+    IF not defined stop (
         SET "line="
-        (
-            SET /P "line=" <"%TEMP%\%~n0_r%%r.txt"
-        ) 2>NUL
-        IF defined line (
-            IF not "!line:%mark%_%seq%:=!" == "!line!" (
-                SET "got=!line:*%mark%_%seq%:=!"
+        SET /P "line="
+        IF not defined line (
+            IF defined have (
+                SET "stop=found"
+            ) else (
+                SET "stop=empty"
+            )
+        ) else (
+            SET "buf=!buf!!line!"
+            IF "!buf:]0;%seq%:=!" == "!buf!" (
+                SET "buf=!buf:~-300!"
+            ) else (
+                SET "have=1"
+                SET "got=!buf:*]0;%seq%:=!"
+                IF not "!got:%\e%=!" == "!got!" (
+                    SET "stop=found"
+                )
             )
         )
     )
 )
-IF not defined got (
+IF not "!stop!" == "found" (
     GOTO :WAIT
 )
+SET "buf="
+SET "have="
 
 SET "got=!got:*KEY: =!"
 FOR /L %%k in (1,1,8) DO (
     IF "!got:~1,8!" == "Code: 0x" (
-        SET "ch=!got:~0,1!"
         SET "code=!got:~9,2!"
         SET "got=!got:~31!"
         CALL :KEY
     )
 )
 IF defined quit (
-    GOTO :QUIT
+    ECHO %\e%\%\e%[0m%\e%[?25h%\e%[25;1H%\e%[KGame End
+    EXIT /B
 )
 SET "seq=%next%"
-GOTO :LOOP
+GOTO :GAME
 
 :KEY
 IF "!code!" == "1b" (
     SET "quit=1"
 ) else IF "!code!" == "26" (
-    SET "out=!out!UP arrow!LF!"
+    IF !py! GTR 1 (
+        SET /A "py-=1"
+    )
 ) else IF "!code!" == "28" (
-    SET "out=!out!DOWN arrow!LF!"
+    IF !py! LSS 23 (
+        SET /A "py+=1"
+    )
 ) else IF "!code!" == "25" (
-    SET "out=!out!LEFT arrow!LF!"
+    IF !px! GTR 0 (
+        SET /A "px-=1"
+    )
 ) else IF "!code!" == "27" (
-    SET "out=!out!RIGHT arrow!LF!"
-) else IF "!code!" == "10" (
-    GOTO :EOF
-) else IF "!code!" == "11" (
-    GOTO :EOF
-) else IF "!code!" == "12" (
-    GOTO :EOF
-) else (
-    SET "out=!out!!ch!!LF!"
+    IF !px! LSS 77 (
+        SET /A "px+=1"
+    )
 )
 GOTO :EOF
 
-:QUIT
-<NUL SET /P "=%E%\!out!"
-COPY NUL "%TEMP%\%~n0_stop" >NUL
-
-ECHO Game End
-PAUSE
-EXIT /B
-
-:READER
-FOR /L %%i in () DO (
-    IF exist "%TEMP%\%~n0_stop" (
-        EXIT
-    )
-    TASKLIST /V /FO CSV /NH /FI "PID eq %3" /FI "WINDOWTITLE eq %4_*" >"%TEMP%\%~n0_r%2.tmp" 2>NUL
-    MOVE /Y "%TEMP%\%~n0_r%2.tmp" "%TEMP%\%~n0_r%2.txt" >NUL 2>&1
-)
 ```
 
-TODO Explain
+TODO Explain + reg query / set code for the feature flag
 
 ### Native Mouse
 * Add simple Powershell
