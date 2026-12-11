@@ -713,6 +713,8 @@ ESC[1;2H....(78 dots)....ESC[2;2H....(78 dots)....ESC[3;2H....(78 dots)....
 
 Now there are no line breaks, and ```SET /P``` takes the whole frame in 1023 character pieces, which vastly reduces the number of loops we need to do.
 
+<img src="img/arrow.gif" >
+
 ### Native Mouse
 * Add simple Powershell
 * metnion WSH and DISPDIAG veresion (add dispdiag), easy to extend with that one sequence
