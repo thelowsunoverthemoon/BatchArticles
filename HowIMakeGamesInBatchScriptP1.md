@@ -554,7 +554,7 @@ Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` d
 
 <img width="767" height="470" alt="image" src="https://github.com/user-attachments/assets/656696db-1a07-4175-b3a3-76a92336855a" />
 
-Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). The problem with this method is that we utilize the ```TITLE``` so you can't have your own title, it can potentially create very large files (though in ```%TEMP%```), ```DISPDIAG``` has different options depending on Windows version, and there are some rules to follow to maximize the read speed. It's also much, much less clean than the classic multithreading version from [Basic Multithreading](#basic-multithreading). Here's an example with a simple "game":
+Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). The problem with this method is that we utilize the ```TITLE``` so you can't have your own title, it can potentially create very large files (though in ```%TEMP%```), works only on a narrow subset of Windows (```DISPDIAG``` is being replaced soon in Windows 11 as in the args are being updated so this exact method will no longer work, and it uses escape sequences so it's Windows 10+), and there are some rules to follow to maximize the read speed. It's also much, much less clean than the classic multithreading version from [Basic Multithreading](#basic-multithreading). However, it's truly pure Batch and can handle any characters (eg capital, poison characters). Here's an example with a simple "game":
 
 ```Batch
 @ECHO OFF
@@ -668,7 +668,54 @@ GOTO :EOF
 
 ```
 
-TODO Explain + reg query / set code for the feature flag
+How it works is that ```DISPDIAG -testacpi``` reads every key press (including arrow keys) in a loop and prints it:
+
+```
+KEY: w	Code: 0x57	Scan Code: 0x11
+KEY: ?	Code: 0x26	Scan Code: 0x48
+```
+
+At first it seems easy to just pipe it or redirect it to some process but for some reason, it uses ```WriteConsoleW``` which writes directly to the console buffer. You can't redirect or pipe it anywhere. ```CONHOST``` is the program behind every console window. If you start it yourself with its output redirected, it opens a normal console window, but it also writes a copy of that window to its output:
+
+```Batch
+START /B "" CONHOST CMD /D /C CALL "%~F0" MAIN >"%TEMP%\%~n0.txt"
+```
+
+So for example the file gets:
+
+```
+KEY: ?  Code: 0x26      Scan Code: 0x48
+KEY: ?  Code: 0x27      Scan Code: 0x4d
+KEY: w  Code: 0x57      Scan Code: 0x11
+```
+
+The file is a copy of the screen, so ```DISPDIAG```'s lines are on the screen too, so we need some way to "hide" it while allowing the game to still render. That's where the title setting sequence comes in: ```ESC]0;``` starts setting the window title, and the title is only set when ```ESC\``` comes. Until then, everything written goes into the title instead so when we close the title with ```ESC\```, ```CONHOST``` writes it to the file too:
+
+```
+ESC]0;5:KEY: ?Code: 0x26Scan Code: 0x48KEY: wCode: 0x57Scan Code: 0x11BEL
+```
+
+So rendering it is as simple as:
+
+```Batch
+ECHO %\e%\!out!%\e%]0;%next%:
+```
+
+The reason we have ```%next%``` is because ```CONHOST``` only writes a title when it changes. So if we didn't send anything or we had the same input, it wouldn't register. For the reading loop, we can just redirect the file to our ```CALL :GAME```. Since we have to parse through the file (it contains the whole game screen) until we find those keys, we use a bounded ```FOR /L```. The ```%stop%``` either has ```found```, means we have the whole title, or ```empty```, which means there's nothing new in the file yet (in which case we keep looping). Seeing ```]0;5:``` isn't enough because ```SET /P``` reads at most 1023 characters at a time so a read can stop in the middle of a title, which is why we have that other logic to get all the keys until the end of the title.
+
+Everything the game draws goes through the file, so a big game reads a lot more each frame. That's why in a game, make sure not to draw in column 1. For example, here's a file with a full row:
+
+```
+ESC[H....(80 dots)....CRLF....(80 dots)....CRLF....(80 dots)....CRLF
+```
+
+Now that Windows supports VT100 escape sequences, ```CONHOST``` emits the screen using escape sequences. So you can notice how for a full screen, it uses CRLF to make it the next line. Problem is, ```SET /P``` stops at CRLF. So instead of reading all 1023 characters it'll stop at each CRLF. The solution is to start it at column 2, to force ```CONHOST``` to emit positioning sequences without CRLF. Eg:
+
+```
+ESC[1;2H....(78 dots)....ESC[2;2H....(78 dots)....ESC[3;2H....(78 dots)....
+```
+
+Now there are no line breaks at all, and ```SET /P``` takes the whole frame in 1023-character pieces, which vastly reduces the number of loops we need to do.
 
 ### Native Mouse
 * Add simple Powershell
