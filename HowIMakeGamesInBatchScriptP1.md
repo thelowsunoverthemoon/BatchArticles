@@ -444,7 +444,7 @@ IF not "%~1" == "" (
 )
 
 DEL "%TEMP%\%~n0_ready" "%TEMP%\%~n0_go" "%TEMP%\%~n0_done" 2>NUL
-START /B "" "%SystemRoot%\System32\cmd.exe" /D /C ""%~F0" HOLD"
+START /B "" CMD /D /C ""%~F0" HOLD"
 
 :WAIT_READY
 IF exist "%TEMP%\%~n0_done" (
@@ -455,7 +455,7 @@ IF exist "%TEMP%\%~n0_done" (
 IF not exist "%TEMP%\%~n0_ready" (
     GOTO :WAIT_READY
 )
-START /B "" "%SystemRoot%\System32\cmd.exe" /D /C ""%~F0" MAIN"
+START /B "" CMD /D /C ""%~F0" MAIN"
 EXIT
 
 :HOLD
@@ -567,17 +567,24 @@ START /B "" CONHOST CMD /D /C CALL "%~F0" MAIN >"%TEMP%\%~n0.txt"
 EXIT /B
 
 :MAIN
-MODE CON COLS=80 LINES=25
-FOR /F %%e in ('ECHO PROMPT $E^| CMD') DO (
-    SET "\e=%%e"
+MODE 80, 25
+CHCP 65001 >NUL
+FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%E"
 )
 
 SET "row="
-FOR /L %%x in (1,1,78) DO (
-    SET "row=!row!."
+FOR /L %%X in (1, 1, 78) DO (
+    SET "row=!row!•"
 )
-SET /A "px=39, py=12, seq=1"
-ECHO %\e%[?25l%\e%[24;2HPress arrow keys to move, escape to quit.%\e%]0;1:
+SET "bg=%\e%[36m"
+FOR /L %%Y in (1, 1, 23) DO (
+    SET "bg=!bg!%\e%[%%Y;2H!row!"
+)
+
+
+SET /A "px=41", "py=12", "seq=1"
+ECHO %\e%[?25l%\e%[24;2HPress arrow keys to move, escape to quit%\e%]0;1:
 
 START /B "" DISPDIAG -testacpi
 CALL :GAME <"%TEMP%\%~n0.txt"
@@ -586,21 +593,11 @@ EXIT /B
 
 :GAME
 SET /A "next=seq + 1"
-ECHO %\e%\!scr!%\e%]0;%next%:
-
-SET /A "after=px + 1"
-SET "scr=%\e%[36m"
-FOR /L %%y in (1,1,23) DO (
-    IF %%y == !py! (
-        SET "scr=!scr!%\e%[%%y;2H!row:~0,%px%!%\e%[33m@%\e%[36m!row:~%after%!"
-    ) else (
-        SET "scr=!scr!%\e%[%%y;2H!row!"
-    )
-)
+ECHO %\e%\!bg!%\e%[!py!;!px!H%\e%[38;2;215;163;255m☻%\e%]0;%next%:
 
 :WAIT
 SET "stop="
-FOR /L %%r in (1,1,100) DO (
+FOR /L %%R in (1, 1, 100) DO (
     IF not defined stop (
         SET "line="
         SET /P "line="
@@ -631,7 +628,7 @@ SET "buf="
 SET "have="
 
 SET "got=!got:*KEY: =!"
-FOR /L %%k in (1,1,8) DO (
+FOR /L %%K in (1,1,8) DO (
     IF "!got:~1,8!" == "Code: 0x" (
         SET "code=!got:~9,2!"
         SET "got=!got:~31!"
@@ -656,11 +653,11 @@ IF "!code!" == "1b" (
         SET /A "py+=1"
     )
 ) else IF "!code!" == "25" (
-    IF !px! GTR 0 (
+    IF !px! GTR 2 (
         SET /A "px-=1"
     )
 ) else IF "!code!" == "27" (
-    IF !px! LSS 77 (
+    IF !px! LSS 79 (
         SET /A "px+=1"
     )
 )
@@ -675,7 +672,7 @@ KEY: w	Code: 0x57	Scan Code: 0x11
 KEY: ?	Code: 0x26	Scan Code: 0x48
 ```
 
-At first it seems easy to just pipe it or redirect it to some process but for some reason, it uses ```WriteConsoleW``` which writes directly to the console buffer. You can't redirect or pipe it anywhere. ```CONHOST``` is the program behind every console window. If you start it yourself with its output redirected, it opens a normal console window, but it also writes a copy of that window to its output:
+At first it seems easy to just pipe it or redirect it to some process but for some reason, it uses ```WriteConsoleW``` which writes directly to the console buffer. You can't redirect or pipe it anywhere. ```CONHOST``` is the program behind every console window. If you start it yourself with its output redirected, it opens a normal console window and prints normally, but also redirects its output:
 
 ```Batch
 START /B "" CONHOST CMD /D /C CALL "%~F0" MAIN >"%TEMP%\%~n0.txt"
@@ -701,21 +698,20 @@ So rendering it is as simple as:
 ECHO %\e%\!out!%\e%]0;%next%:
 ```
 
-The reason we have ```%next%``` is because ```CONHOST``` only writes a title when it changes. So if we didn't send anything or we had the same input, it wouldn't register. For the reading loop, we can just redirect the file to our ```CALL :GAME```. Since we have to parse through the file (it contains the whole game screen) until we find those keys, we use a bounded ```FOR /L```. The ```%stop%``` either has ```found```, means we have the whole title, or ```empty```, which means there's nothing new in the file yet (in which case we keep looping). Seeing ```]0;5:``` isn't enough because ```SET /P``` reads at most 1023 characters at a time so a read can stop in the middle of a title, which is why we have that other logic to get all the keys until the end of the title.
+The reason we have ```%next%``` is because ```CONHOST``` only writes a title when it changes. So if we didn't send anything or we had the same input, it wouldn't register. For the reading loop, we can just redirect the file to our ```CALL :GAME```. Since we have to parse through the file (it contains the whole game screen) until we find those keys, we use a bounded ```FOR /L``` which is much faster than an equivalent ```GOTO``` loop. The ```%stop%``` either has ```found```, means we have the whole title, or ```empty```, which means there's nothing new in the file yet (in which case we keep looping). Seeing ```]0;5:``` isn't enough because ```SET /P``` reads at most 1023 characters at a time so a read can stop in the middle of a title, which is why we have that other logic to get all the keys until the end of the title.
 
-Everything the game draws goes through the file, so a big game reads a lot more each frame. That's why in a game, make sure not to draw in column 1. For example, here's a file with a full row:
+Everything the game draws goes through the file, so a big game reads a lot more each frame. That's why in a game, make sure not to draw in column 1. For example, here's a file with full rows:
 
 ```
 ESC[H....(80 dots)....CRLF....(80 dots)....CRLF....(80 dots)....CRLF
 ```
-
-Now that Windows supports VT100 escape sequences, ```CONHOST``` emits the screen using escape sequences. So you can notice how for a full screen, it uses CRLF to make it the next line. Problem is, ```SET /P``` stops at CRLF. So instead of reading all 1023 characters it'll stop at each CRLF. The solution is to start it at column 2, to force ```CONHOST``` to emit positioning sequences without CRLF. Eg:
+Since we started with its output redirected, ```CONHOST``` runs as a "pseudo console", the mode Windows Terminal uses, so it describes the screen as VT text. So you can notice how when the next thing it writes starts at column 1 of the next row, it uses CRLF. Problem is, `SET /P` stops at CRLF. So instead of reading all 1023 characters it'll stop at each CRLF. The solution is to start it at column 2, to force `CONHOST`` to emit positioning sequences without CRLF. Eg:
 
 ```
 ESC[1;2H....(78 dots)....ESC[2;2H....(78 dots)....ESC[3;2H....(78 dots)....
 ```
 
-Now there are no line breaks at all, and ```SET /P``` takes the whole frame in 1023-character pieces, which vastly reduces the number of loops we need to do.
+Now there are no line breaks, and ```SET /P``` takes the whole frame in 1023 character pieces, which vastly reduces the number of loops we need to do.
 
 ### Native Mouse
 * Add simple Powershell
