@@ -577,13 +577,11 @@ FOR /L %%x in (1,1,78) DO (
     SET "row=!row!."
 )
 SET /A "px=39, py=12, seq=1"
-ECHO %\e%[?25l%\e%[25;2HArrows move, Esc quits.%\e%]0;1:
+ECHO %\e%[?25l%\e%[24;2HPress arrow keys to move, escape to quit.%\e%]0;1:
 
 START /B "" DISPDIAG -testacpi
 CALL :GAME <"%TEMP%\%~n0.txt"
 
-TITLE %~n0
-PAUSE
 EXIT /B
 
 :GAME
@@ -641,7 +639,6 @@ FOR /L %%k in (1,1,8) DO (
     )
 )
 IF defined quit (
-    ECHO %\e%\%\e%[0m%\e%[?25h%\e%[25;1H%\e%[KGame End
     EXIT /B
 )
 SET "seq=%next%"
