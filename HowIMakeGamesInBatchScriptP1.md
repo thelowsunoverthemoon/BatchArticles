@@ -18,7 +18,7 @@ The 3 main topics I want to cover are multithreading: which gives us non blockin
 * [Arrow Keys and Mouse](#arrow-keys-and-mouse)
   * [Chimeras](#chimeras)
   * [DISPDIAG method](#dispdiag-method)
-  * [VT input method](#dispdiag-method)
+  * [VT input method](#vt-input-method)
   * [Click Only](#click-only)
 * [Credits](#credits)
 
