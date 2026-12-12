@@ -15,8 +15,11 @@ The 3 main topics I want to cover are multithreading: which gives us non blockin
 * [Variations](#variations)
   * [Arbitrary Threads](#arbitrary-threads)
   * [Same Thread](#same-thread)
-  * [Native Arrow Keys](#native-arrow-keys)
-  * [Native Mouse](#native-mouse)
+* [Arrow Keys and Mouse](#arrow-keys-and-mouse)
+  * [Chimeras](#chimeras)
+  * [DISPDIAG method](#dispdiag-method)
+  * [VT input method](#dispdiag-method)
+  * [Click Only](#click-only)
 * [Credits](#credits)
 
 
@@ -295,6 +298,28 @@ FOR /L %%C in () do (
 )
 GOTO :EOF
 ```
+
+Tangentially, Grub4k wrote a quirky method to get the console size with this sequence, based on my suggestion to use the method found [here](https://www.dostips.com/forum/viewtopic.php?t=9454) by jeb.
+
+```Batch
+:conSize
+set "width="
+set "height="
+for /l %%a in (2 1 13) do if not defined width (
+    <nul set /p =%\e%[9999;9999H%\e%[6n%\e%[H
+    for /l %%# in (1 1 %%a) do <con >nul pause
+    for /f "skip=1 eol=" %%C in ('"replace /w ? . <con"') do (
+        if "%%C"=="R" (
+            set /a "height=!height:;=,width=!"
+        ) else set "height=!height!%%C"
+    )
+)
+if not defined width set "height="
+exit /b 0
+```
+
+TODO: explain why REPLACE /W, the <CON >NUL PAUSE trick (it can be <1 too)
+
 ## Variations
 
 ### Arbitrary Threads
@@ -421,140 +446,25 @@ GOTO :EOF
 
 This is a pretty different method. ```(BREAK)``` is a block that does nothing, but it's the important part (you can also use any command you want, except ```REM``` for some reason). A pipe runs each block through ```%COMSPEC%```, and since ```%COMSPEC%``` is our file, that block becomes "run ```:HOOK``` in this process". The first thing ```:HOOK``` does is set ```%COMSPEC%``` back since if we forget, every pipe, block and ```FOR /F``` after that will also jump into our file. The left side has to be a program, which is why it's ```CMD /D /C ...``` instead of just ```"%~F0" CONTROL```. If the left side were a block, it would also get hooked, and it would run first. And since we can't ```EXIT``` out since it's the same process now (and we can't ```GOTO``` out of a ```FOR /L``` infinite loop), I use nested ```FOR``` loops to simulate a ```while```, see this article on while loops [here](https://www.dostips.com/forum/viewtopic.php?t=3487). The rest is very similar to the classic two process version. Another pro of this version is that it spawns 1 less process since we don't need a separate process for ```GAME``` anymore.
 
-### Native Arrow Keys
+## Arrow Keys and Mouse
 
-This is really easy to do with Powershell or similar in the same way shown in [Input Functions](#input-functions). However, there are uglier ways to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
+### Chimeras
 
-With Windows 10, it introduces a console flag that allows cursor / control keys to emit certain escape sequences. From the [documentation](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences):
+This is really easy to do with Powershell or other Windows languages like VBScript, in the same way shown in [Input Functions](#input-functions), because they have access to the Windows API. As a quick example, here's a setup in Powershell that gives you mouse input in the form
 
-| Key | Characters |
-| ------------- | ------------- |
-| Up | ```ESC [ A``` |
-| Down | ```ESC [ B``` |
-| Right | ```ESC [ C``` |
-| Left | ```ESC [ D``` |
 
-So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The cons of this method is that not everyone has ```WSL``` it installed, it's quite resource heavy to open up ```WSL``` just for this, and it uses a bit of Bash so technically it's not really "native". However, the Bash is just for timing, you can replace it with an long ```PING``` if you really wanted to (but can be less reliable). For example:
 
-```Batch
-@ECHO OFF
-SETLOCAL ENABLEDELAYEDEXPANSION
-IF not "%~1" == "" (
-    GOTO :%~1
-)
 
-DEL "%TEMP%\%~n0_ready" "%TEMP%\%~n0_go" "%TEMP%\%~n0_done" 2>NUL
-START /B "" CMD /D /C ""%~F0" HOLD"
 
-:WAIT_READY
-IF exist "%TEMP%\%~n0_done" (
-    ECHO WSL did not start.
-    PAUSE
-    EXIT /B
-)
-IF not exist "%TEMP%\%~n0_ready" (
-    GOTO :WAIT_READY
-)
-START /B "" CMD /D /C ""%~F0" MAIN"
-EXIT
 
-:HOLD
-CD /D "%TEMP%"
-WSL -e sh -c "touch '%~n0_ready'; while [ ! -e '%~n0_go' ]; do sleep 0.05; done"
-COPY NUL "%TEMP%\%~n0_done" >NUL
-EXIT /B
 
-:MAIN
-COPY NUL "%TEMP%\%~n0_go" >NUL
 
-:WAIT_DONE
-IF not exist "%TEMP%\%~n0_done" (
-    GOTO :WAIT_DONE
-)
-DEL "%TEMP%\%~n0_ready" "%TEMP%\%~n0_go" "%TEMP%\%~n0_done"
 
-ECHO Press any key. N quits.
-"%~F0" CONTROL >"%TEMP%\%~n0_signal.txt" | "%~F0" GAME <"%TEMP%\%~n0_signal.txt"
-ECHO Game End
-PAUSE
+### DISPDIAG method
 
-EXIT /B
+However, there are uglier ways to get these inputs "natively", as in without using different languages like Powershell or C#, and not just using ```CERTUTIL``` to decode an ```exe``` or ```DLL```. Thus it uses ```exe```s already installed on Windows (from a certain version). The reason it's so ugly is because all the methods of input like ```SET /P``` get characters, but arrow keys are not characters.
 
-:GAME
-FOR /L %%# in () DO (
-    SET "key="
-    SET /P "key="
-    IF defined key (
-        SET "key=!key:*(Y/N)? =!"
-    )
-    IF defined key (
-        IF "!key:~1!" == "" (
-            CALL :KEY
-        )
-    )
-)
-
-:KEY
-IF "!last!" == "[" (
-    SET "last="
-    IF "!key!" == "A" (
-        ECHO UP arrow
-        GOTO :EOF
-    ) else IF "!key!" == "B" (
-        ECHO DOWN arrow
-        GOTO :EOF
-    ) else IF "!key!" == "C" (
-        ECHO RIGHT arrow
-        GOTO :EOF
-    ) else IF "!key!" == "D" (
-        ECHO LEFT arrow
-        GOTO :EOF
-    )
-)
-IF "!key!" == "[" (
-    SET "last=["
-    GOTO :EOF
-)
-ECHO !key!
-IF /I "!key!" == "N" (
-    EXIT
-)
-GOTO :EOF
-
-:CONTROL
-FOR /L %%C in () DO (
-    DEL "%TEMP%\%~n0_copy\%~nx0" 2>NUL
-    XCOPY /P "%~F0" "%TEMP%\%~n0_copy\" 2>NUL
-    IF not exist "%TEMP%\%~n0_copy\%~nx0" (
-        EXIT
-    )
-)
-```
-
-To explain the code, it relies on the fact that ```CMD``` saves the console mode and restores it after running a command it blocks for. For example, before starting the two sides of a pipe. ```START /B``` isn't waited for, so the mode is left alone for that. This means that a ```CMD``` that started while VT input was on will switch it back on before every program it runs. So all we need is to start one ```CMD``` while WSL is running, and run the game from that one. WSL can then exit and switch VT input off, and our ```CMD``` switches it back on before every program it runs from then on.
-
-The tricky part is the timing. ```MAIN``` has to start while WSL is running, and the game can't start until WSL has exited, since WSL reads the keyboard while it runs. So we can create temporary files as an easy solution:
-
-1. The launcher starts ```HOLD``` with ```START /B```, and waits for ```_ready```.
-2. ```HOLD``` runs WSL and waits for it. On the Linux side, ```touch``` makes ```_ready```, then it waits until ```_go``` exists. All this time, VT input is on.
-3. The launcher sees ```_ready``` and starts ```MAIN```. So ```MAIN``` starts with VT input on.
-4. ```MAIN``` makes ```_go```, so the Linux side ends and WSL exits. ```MAIN``` waits for ```_done```.
-5. ```HOLD``` makes ```_done``` only after ```WSL``` returns, so by then ```wsl.exe``` is gone, and so is the moment it switches VT input off.
-6. ```MAIN``` starts the pipe. Before starting both sides, it puts its mode back, so VT input is on again, and ```CONTROL``` keeps it on before every ```XCOPY```.
-
-For reading keys, I use ```XCOPY /P``` since arrow keys arrive as three keys at once. ```CHOICE``` empties the input when it starts and keeps only the first key, and ```XCOPY /W``` does one read and keeps only the first character. ```XCOPY /P``` has the advantage that it reads them one at a time and keeps anything typed ahead. The other advantage is that there's no continuous looping of ```XCOPY``` since it blocks until Y or N is hit. For example, if I put in a UP arrow, it comes out like this:
-
-```
-C:\Users\me\arrow.bat (Y/N)? ESC
-C:\Users\me\arrow.bat (Y/N)? [
-C:\Users\me\arrow.bat (Y/N)? A
-```
-
-Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` deletes the copy and starts a new ```XCOPY``` when that happens (since the command will end).
-
-<img width="767" height="470" alt="image" src="https://github.com/user-attachments/assets/656696db-1a07-4175-b3a3-76a92336855a" />
-
-Another way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). The problem with this method is that we utilize the ```TITLE``` so you can't have your own title, it can potentially create very large files (though in ```%TEMP%```), works only on a narrow subset of Windows (```DISPDIAG``` is being replaced soon in Windows 11 as in the args are being updated so this exact method will no longer work, and it uses escape sequences so it's Windows 10+), and there are some rules to follow to maximize the read speed. It's also much, much less clean than the classic multithreading version from [Basic Multithreading](#basic-multithreading). However, it's truly pure Batch and can handle any characters (eg capital, poison characters). Here's an example with a simple "game":
+One way to look at this is to use the ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). The problem with this method is that we utilize the ```TITLE``` so you can't have your own title, it can potentially create very large files (though in ```%TEMP%```), works only on a narrow subset of Windows (```DISPDIAG``` is being replaced soon in Windows 11 as in the ```-testacpi``` parameter is being removed, and it uses escape sequences so it's Windows 10+), and there are some rules to follow to maximize the read speed. It's also much, much less clean than the classic multithreading version from [Basic Multithreading](#basic-multithreading). However, it's truly pure Batch and can handle any characters (eg capital, poison characters). Here's an example with a simple "game":
 
 ```Batch
 @ECHO OFF
@@ -715,11 +625,154 @@ Now there are no line breaks, and ```SET /P``` takes the whole frame in 1023 cha
 
 <img src="img/arrow.gif" >
 
-### Native Mouse
-* Add simple Powershell
-* metnion WSH and DISPDIAG veresion (add dispdiag), easy to extend with that one sequence
-* mouse clicks only
-* mouse position with 2 clicks 
+To make it get mouse inputs, TODO
+
+### VT input method
+
+TODO show how it shows mouse input too %\e%[?1003h%\e%[?1006h
+
+With Windows 10, it introduces a console flag that allows cursor / control keys to emit certain escape sequences. From the [documentation](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences):
+
+| Key | Characters |
+| ------------- | ------------- |
+| Up | ```ESC [ A``` |
+| Down | ```ESC [ B``` |
+| Right | ```ESC [ C``` |
+| Left | ```ESC [ D``` |
+
+So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The cons of this method is that not everyone has ```WSL``` it installed, it's quite resource heavy to open up ```WSL``` just for this, and it uses a bit of Bash so technically it's not really "native". However, the Bash is just for timing, you can replace it with an long ```PING``` if you really wanted to (but can be less reliable). For example:
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+IF not "%~1" == "" (
+    GOTO :%~1
+)
+
+DEL "%TEMP%\%~n0_ready" "%TEMP%\%~n0_go" "%TEMP%\%~n0_done" 2>NUL
+START /B "" CMD /D /C ""%~F0" HOLD"
+
+:WAIT_READY
+IF exist "%TEMP%\%~n0_done" (
+    ECHO WSL did not start.
+    PAUSE
+    EXIT /B
+)
+IF not exist "%TEMP%\%~n0_ready" (
+    GOTO :WAIT_READY
+)
+START /B "" CMD /D /C ""%~F0" MAIN"
+EXIT
+
+:HOLD
+CD /D "%TEMP%"
+WSL -e sh -c "touch '%~n0_ready'; while [ ! -e '%~n0_go' ]; do sleep 0.05; done"
+COPY NUL "%TEMP%\%~n0_done" >NUL
+EXIT /B
+
+:MAIN
+COPY NUL "%TEMP%\%~n0_go" >NUL
+
+:WAIT_DONE
+IF not exist "%TEMP%\%~n0_done" (
+    GOTO :WAIT_DONE
+)
+DEL "%TEMP%\%~n0_ready" "%TEMP%\%~n0_go" "%TEMP%\%~n0_done"
+
+ECHO Press any key. N quits.
+"%~F0" CONTROL >"%TEMP%\%~n0_signal.txt" | "%~F0" GAME <"%TEMP%\%~n0_signal.txt"
+ECHO Game End
+PAUSE
+
+EXIT /B
+
+:GAME
+FOR /L %%# in () DO (
+    SET "key="
+    SET /P "key="
+    IF defined key (
+        SET "key=!key:*(Y/N)? =!"
+    )
+    IF defined key (
+        IF "!key:~1!" == "" (
+            CALL :KEY
+        )
+    )
+)
+
+:KEY
+IF "!last!" == "[" (
+    SET "last="
+    IF "!key!" == "A" (
+        ECHO UP arrow
+        GOTO :EOF
+    ) else IF "!key!" == "B" (
+        ECHO DOWN arrow
+        GOTO :EOF
+    ) else IF "!key!" == "C" (
+        ECHO RIGHT arrow
+        GOTO :EOF
+    ) else IF "!key!" == "D" (
+        ECHO LEFT arrow
+        GOTO :EOF
+    )
+)
+IF "!key!" == "[" (
+    SET "last=["
+    GOTO :EOF
+)
+ECHO !key!
+IF /I "!key!" == "N" (
+    EXIT
+)
+GOTO :EOF
+
+:CONTROL
+FOR /L %%C in () DO (
+    DEL "%TEMP%\%~n0_copy\%~nx0" 2>NUL
+    XCOPY /P "%~F0" "%TEMP%\%~n0_copy\" 2>NUL
+    IF not exist "%TEMP%\%~n0_copy\%~nx0" (
+        EXIT
+    )
+)
+```
+
+To explain the code, it relies on the fact that ```CMD``` saves the console mode and restores it after running a command it blocks for. For example, before starting the two sides of a pipe. ```START /B``` isn't waited for, so the mode is left alone for that. This means that a ```CMD``` that started while VT input was on will switch it back on before every program it runs. So all we need is to start one ```CMD``` while WSL is running, and run the game from that one. WSL can then exit and switch VT input off, and our ```CMD``` switches it back on before every program it runs from then on.
+
+The tricky part is the timing. ```MAIN``` has to start while WSL is running, and the game can't start until WSL has exited, since WSL reads the keyboard while it runs. So we can create temporary files as an easy solution:
+
+1. The launcher starts ```HOLD``` with ```START /B```, and waits for ```_ready```.
+2. ```HOLD``` runs WSL and waits for it. On the Linux side, ```touch``` makes ```_ready```, then it waits until ```_go``` exists. All this time, VT input is on.
+3. The launcher sees ```_ready``` and starts ```MAIN```. So ```MAIN``` starts with VT input on.
+4. ```MAIN``` makes ```_go```, so the Linux side ends and WSL exits. ```MAIN``` waits for ```_done```.
+5. ```HOLD``` makes ```_done``` only after ```WSL``` returns, so by then ```wsl.exe``` is gone, and so is the moment it switches VT input off.
+6. ```MAIN``` starts the pipe. Before starting both sides, it puts its mode back, so VT input is on again, and ```CONTROL``` keeps it on before every ```XCOPY```.
+
+For reading keys, I use ```XCOPY /P``` since arrow keys arrive as three keys at once. ```CHOICE``` empties the input when it starts and keeps only the first key, and ```XCOPY /W``` does one read and keeps only the first character. ```XCOPY /P``` has the advantage that it reads them one at a time and keeps anything typed ahead. The other advantage is that there's no continuous looping of ```XCOPY``` since it blocks until Y or N is hit. For example, if I put in a UP arrow, it comes out like this:
+
+```
+C:\Users\me\arrow.bat (Y/N)? ESC
+C:\Users\me\arrow.bat (Y/N)? [
+C:\Users\me\arrow.bat (Y/N)? A
+```
+
+Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` deletes the copy and starts a new ```XCOPY``` when that happens (since the command will end).
+
+<img width="767" height="470" alt="image" src="https://github.com/user-attachments/assets/656696db-1a07-4175-b3a3-76a92336855a" />
+
+Adding mouse inputs is pretty trivial since TODO
+
+As an alternative going forward, we can use ```WINGET``` in place of it. Unfortunately it only works on ```WINGET``` 1.9+ as it was introduced when Sixels were introduced to Windows Terminal, but that means this method will have a long shelf life.
+
+TODO Winget code / explaantion
+
+### Click Only
+
+If you're trying to go for a more cross compatible script, then unfortunately the [Chimeras](#chimeras) section is your best bet. However, depending on the situation, you can take advantage of the QuickEdit feature in Conhost.
+
+<img width="494" height="248" alt="image" src="https://github.com/user-attachments/assets/93779648-7508-450b-84fa-8e862089cf9c" />
+
+TODO explain quickedit and title watcher, click only script. expain super janky 2 click script for spefic mouse (eg diff char for each position) (or clever VT100 for each tile a different char but same col)
 
 ## Credits
 
