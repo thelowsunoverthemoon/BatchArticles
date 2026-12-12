@@ -450,7 +450,7 @@ This is a pretty different method. ```(BREAK)``` is a block that does nothing, b
 
 ### Chimeras
 
-This is really easy to do with Powershell or other Windows languages like VBScript, in the same way shown in [Input Functions](#input-functions), because they have access to the Windows API. As a quick example, here's a setup in Powershell that gives you mouse input in the form
+This is really easy to do with Powershell or other Windows languages, in the same way shown in [Input Functions](#input-functions), because they have access to the Windows API. As a quick example, here's a setup in Powershell that gives you mouse input in the form
 
 
 
@@ -625,11 +625,9 @@ Now there are no line breaks, and ```SET /P``` takes the whole frame in 1023 cha
 
 <img src="img/arrow.gif" >
 
-To make it get mouse inputs, TODO
 
 ### VT input method
 
-TODO show how it shows mouse input too %\e%[?1003h%\e%[?1006h
 
 With Windows 10, it introduces a console flag that allows cursor / control keys to emit certain escape sequences. From the [documentation](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences):
 
@@ -639,6 +637,37 @@ With Windows 10, it introduces a console flag that allows cursor / control keys 
 | Down | ```ESC [ B``` |
 | Right | ```ESC [ C``` |
 | Left | ```ESC [ D``` |
+
+After enabling VT input, we also need a certain sequence to enable mouse inputs, we just need the following sequence.
+
+```Batch
+ECHO %\e%[?1003h%\e%[?1006h
+```
+
+```?1003h``` reports clicks and every movement , and ```?1006h``` picks the format:
+
+```
+ESC[<button;x;yM
+```
+
+```x``` and ```y``` are the column and row, starting at 1. This is moving to column 19, row 4, then pressing and releasing the left button there:
+
+```
+ESC[<35;19;4m
+ESC[<0;19;4M
+ESC[<0;19;4m
+```
+
+| Button | Meaning |
+| ------------- | ------------- |
+| ```0``` | left |
+| ```1``` | middle |
+| ```2``` | right |
+| ```32```, ```33```, ```34``` | moving with left, middle or right held down |
+| ```35``` | moving with nothing held down |
+| ```64``` | wheel up |
+| ```65``` | wheel down |
+
 
 So, we need to enable the ```ENABLE_VIRTUAL_TERMINAL_INPUT``` flag somehow with ```GetConsoleMode```. However, unlike enabling VT output which can be done with ```REG``` commands, enabling input is much less transparent. A solution to this is to use an already installed ```WSL```, since that enables VT input. The cons of this method is that not everyone has ```WSL``` it installed, it's quite resource heavy to open up ```WSL``` just for this, and it uses a bit of Bash so technically it's not really "native". However, the Bash is just for timing, you can replace it with an long ```PING``` if you really wanted to (but can be less reliable). For example:
 
