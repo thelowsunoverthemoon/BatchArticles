@@ -228,7 +228,7 @@ IF defined input (
 
 ## Quitting
 
-Since there are multiple processes at once, we need all to close or they will keep running in the background. So we need a method to communicate with all the processes that the game ended. So we can create an empty "quit" file in ```GAME``` for example.
+Since there are multiple processes at once, we need all to close or they will keep running in the background (so it'll prevent ```EXIT /B``` from actually exiting the script). So we need a method to communicate with all the processes that the game ended. So we can create an empty "quit" file in ```GAME``` for example.
 
 ```Batch
 COPY NUL "%~dpn0.quit" >NUL
@@ -318,7 +318,7 @@ if not defined width set "height="
 exit /b 0
 ```
 
-How it works is that ```ESC[9999;9999H``` moves the cursor as far as it can go, which is the bottom right corner. ```ESC[6n``` then asks where the cursor is, and the console "types" the reply as if it came from the keyboard. So for a 120x30 console:
+How it works is that ```ESC[9999;9999H``` moves the cursor as far as it can go, which is the bottom right corner. ```ESC[6n``` then asks where the cursor is so for a 120x30 console:
 
 ```
 ESC[30;120R
@@ -333,7 +333,7 @@ Press any key to continue . . .
 
 ```REPLACE``` gives us the first character and clears the rest of the buffer. That's why we loop and ask 1 character each time. To skip the ones we already have, we use ```PAUSE```. Normally, a ```PAUSE``` empties the keyboard buffer first and then waits for a new key, but if you redirect its input, it takes exactly one character and leaves the rest.
 
-An improvement over this method instead using ```XCOPY /P``` (explained in [VT input](#vt-input)) since it returns all keys pressed. We have to ```TASKKILL``` since ```XCOPY /P``` doesn't end until it reads Y or N, which the sequence output doesn't have:
+An improvement over this method is instead using ```XCOPY /P``` (explained in [VT input](#vt-input)) since it returns all keys pressed. We have to ```TASKKILL``` since ```XCOPY /P``` doesn't end until it reads Y or N, which the sequence output doesn't have:
 
 ```Batch
 :CONSIZE
@@ -348,7 +348,7 @@ FOR /F "tokens=2,3 delims=[;R" %%A in ("%reply%") DO (
 )
 GOTO :EOF
 ```
-Though theoretically since we use ```START /B``` it's possible for ```TASKKILL``` to kill ```XCOPY``` before it has the chance to read the buffer.
+Though it's less reliable since we use ```START /B``` it's possible for ```TASKKILL``` to kill ```XCOPY``` before it has the chance to read the buffer.
 
 ## Variations
 
