@@ -480,7 +480,7 @@ This is a pretty different method. ```(BREAK)``` is a block that does nothing, b
 
 ### Chimeras
 
-This is really easy to do with Powershell or other Windows languages, in the same way shown in [Input Functions](#input-functions), because they have access to the Windows API. As a quick example, here's a setup in Powershell that gives you mouse input.
+This is really easy to do with Powershell or languages with Windows API access (you might not even need Windows API access, some languages get similar inputs with provided functions like Powershell / JScript.NET / C# can just use ```System.Windows.Forms.Cursor``` functions for mouse), in the same way shown in [Input Functions](#input-functions), because they have access to the Windows API. As a quick example, here's a setup in Powershell that gives you mouse input.
 
 ```Batch
 @ECHO OFF
@@ -515,7 +515,7 @@ FOR /L %%R in () DO (
 )
 ```
 
-Unfortunately .NET doesn't have console mouse position so we have to use ```DllImport``` for Windows API calls. ```SetConsoleMode``` is also needed to turn off QuickEdit since otherwise if you clicked something it would freeze the script.
+Unfortunately .NET doesn't have console mouse position so we have to use ```DllImport``` for Windows API calls. ```SetConsoleMode``` is also needed to turn off QuickEdit since otherwise if you clicked something it would freeze the script. For more information on Chimeras see [this](https://www.dostips.com/forum/viewtopic.php?style=29&t=5543&start=60) Dostips thread.
 
 ### DISPDIAG method
 
