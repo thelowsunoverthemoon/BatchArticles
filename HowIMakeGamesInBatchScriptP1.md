@@ -333,7 +333,7 @@ Press any key to continue . . .
 
 ```REPLACE``` gives us the first character and clears the rest of the buffer. That's why we loop and ask 1 character each time. To skip the ones we already have, we use ```PAUSE```. Normally, a ```PAUSE``` empties the keyboard buffer first and then waits for a new key, but if you redirect its input, it takes exactly one character and leaves the rest.
 
-An improvement over this method is instead using ```XCOPY /P``` (explained in [VT input](#vt-input)) since it returns all keys pressed. We have to ```TASKKILL``` since ```XCOPY /P``` doesn't end until it reads Y or N, which the sequence output doesn't have:
+An improvement over this method is instead using ```XCOPY /P``` (explained in [VT input](#vt-input-method)) since it returns all keys pressed. We have to ```TASKKILL``` since ```XCOPY /P``` doesn't end until it reads Y or N, which the sequence output doesn't have:
 
 ```Batch
 :CONSIZE
