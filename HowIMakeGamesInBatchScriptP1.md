@@ -846,7 +846,7 @@ Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` d
 
 <img width="767" height="470" alt="image" src="https://github.com/user-attachments/assets/656696db-1a07-4175-b3a3-76a92336855a" />
 
-Extending this to mouse inputs is pretty easy since we can just enable the mouse sequence and it'll start emitting (see the ```WINGET``` script below). As an alternative to ```WSL```, we can use ```WINGET```. Unfortunately it only works on ```WINGET``` 1.9+ as it was introduced when Sixels were introduced to Windows Terminal, but that means this method will have a long shelf life. Furthermore, there's no need for weird Bash stuff, and it's much less resource heay.
+Extending this to mouse inputs is pretty easy since we can just enable the mouse sequence and it'll start emitting (see the ```WINGET``` script below). As an alternative to ```WSL```, we can use ```WINGET```. Unfortunately it only works on ```WINGET``` 1.9+ as it was introduced when Sixels were introduced to Windows Terminal, but that means this method will have a long shelf life. Furthermore, there's no need for weird Bash stuff, and it's much less resource heavy. For example, the following script uses the ```WINGET``` method (but for mouse input instead, but it can easily be extended for cursor keys).
 
 ```Batch
 @ECHO OFF
@@ -859,29 +859,25 @@ IF not "%~1" == "" (
 REN "%cfg%" settings.json.bak 2>NUL
 >"%cfg%" ECHO {"visual":{"enableSixels":true}}
 
-START /B "" COMP >NUL
+START /B "" COMP >NUL 2>NUL
 START /B "" WINGET --info
 PING -n 3 127.0.0.1 >NUL
 START /B "" CMD /C CALL "%~F0" MAIN
 
-EXIT /B
+EXIT
 
 :MAIN
 FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
     SET "\e=%%E"
 )
-TASKKILL /F /IM comp.exe >NUL
-
-ECHO %\e%[c
-PING -n 3 127.0.0.1 >NUL
+TASKKILL /F /IM comp.exe /IM winget.exe >NUL
 DEL "%cfg%"
 REN "%cfg%.bak" settings.json 2>NUL
 
 CLS
 ECHO %\e%[?1003h%\e%[?1006h
 XCOPY /P /L "%~F0" "%TEMP%\" >"%TEMP%\%~n0.txt" | "%~F0" GAME <"%TEMP%\%~n0.txt"
-
-EXIT /B
+EXIT
 
 :GAME
 FOR /L %%R in () DO (
@@ -900,7 +896,44 @@ FOR /L %%R in () DO (
         SET "report=!report!!key!"
     )
 )
+
 ```
+
+First we have to we turn on ```enableSixels``` in its settings. What this does is make ```WINGET``` check to see if the console can draw Sixels (because since version 1.9, ```WINGET``` can show app icons in the console).
+
+<img width="1241" height="376" alt="image" src="https://github.com/user-attachments/assets/bb45e0bd-32d6-461c-a742-0f660d5d1424" />
+
+How it does that is by sending ```ESC[0c``` and reading the reply (that sequence basically asks the terminal what it can do). It also turns on VT input while waiting for the reply. Also we have to make sure to save the user's existing configuration.
+
+```Batch
+REN "%cfg%" settings.json.bak 2>NUL
+>"%cfg%" ECHO {"visual":{"enableSixels":true}}
+```
+
+Problem is, the reply comes right away, so we don't have time to start a new ```CMD```. The solution is to "steal" the reply, so ```winget``` keeps waiting for it:
+
+```Batch
+START /B "" COMP >NUL
+START /B "" WINGET --info
+PING -n 3 127.0.0.1 >NUL
+```
+
+```COMP``` asks for a file name, so it just sits there waiting on the keyboard. The console "types" its reply like a key press, and since ```COMP``` was waiting first, it goes to ```COMP```. Now ```WINGET``` is stuck with VT input on. The ```PING``` gives it 2 seconds to load before starting ```CMD```. If I wasn't lazy I would do something similar to the ```WSL``` solution above instead of just arbitrary timing. Again, like the ```WSL``` solution, we're relying on the fact that ```CMD``` remembers the input mode it started with, and puts it back before every program it waits for. Our ```CMD``` started before all of this, so it would just turn VT input off again. That's why we start a new one now, which remembers it as on:
+
+```Batch
+START /B "" CMD /C CALL "%~F0" MAIN
+EXIT
+```
+
+Now we don't need ```WINGET``` anymore. We end ```COMP``` and ```WINGET```. Then we restore the user configuration:
+
+```Batch
+TASKKILL /F /IM comp.exe /IM winget.exe >NUL
+DEL "%cfg%"
+REN "%cfg%.bak" settings.json 2>NUL
+```
+
+After that it's the normal two process setup, just slightly abbreviated with having ```XCOPY``` directly in the pipe, but it's the same idea. Something to add is that the ```WINGET``` path looks a bit iffy but ```Microsoft.DesktopAppInstaller_8wekyb3d8bbwe``` is the same on every PC. The part after the ```_``` is made from Microsoft's publisher name. ```/I``` is needed because a press ends with ```M```, but a release and movement end with ```m```. It's the case insensitive option for ```IF```, which is slightly obscure. The only problem is that beginning looks a bit weird since you can see the escape sequence, and if the user presses enter and some keys, then it'll mess up the timing since it can end ```WINGET``` before our ```CMD``` starts so it doesn't get the VT input flag. Though you can definitely write some text to tell the user not to touch anything.
 
 ### Click Only
 
