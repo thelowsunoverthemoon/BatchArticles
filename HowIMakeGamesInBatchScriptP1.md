@@ -847,9 +847,7 @@ Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` d
 
 <img width="767" height="470" alt="image" src="https://github.com/user-attachments/assets/656696db-1a07-4175-b3a3-76a92336855a" />
 
-Adding mouse inputs is pretty trivial since TODO
-
-As an alternative going forward, we can use ```WINGET``` in place of it. Unfortunately it only works on ```WINGET``` 1.9+ as it was introduced when Sixels were introduced to Windows Terminal, but that means this method will have a long shelf life. Furthermore, there's no need for weird Bash stuff.
+Extending this to mouse inputs is pretty easy since we can just enable the mouse sequence and it'll start emitting (see the ```WINGET``` script below). As an alternative to ```WSL```, we can use ```WINGET```. Unfortunately it only works on ```WINGET``` 1.9+ as it was introduced when Sixels were introduced to Windows Terminal, but that means this method will have a long shelf life. Furthermore, there's no need for weird Bash stuff, and it's much less resource heay.
 
 ```Batch
 @ECHO OFF
@@ -920,42 +918,29 @@ IF not "%~1" == "" (
     GOTO :%~1
 )
 
-FOR /F %%e in ('ECHO PROMPT $E^| CMD') DO (
-    SET "E=%%e"
-)
-
-SET "mark=QE%RANDOM%"
+MODE 80, 25
+SET "mark=ClickTest"
 TITLE %mark%
 
 DEL "%TEMP%\%~n0_click" "%TEMP%\%~n0_stop" 2>NUL
-MODE 80, 25
 START /B "" CMD /D /C ""%~F0" WATCH %mark%"
 
 SET /A "frame=0", "clicks=0"
-
-:LOOP
-SET /A "frame+=1"
-IF exist "%TEMP%\%~n0_click" (
-    DEL "%TEMP%\%~n0_click"
-    SET /A "clicks+=1"
-)
-<NUL SET /P "=%E%[H%E%[?25lFrame !frame!   Clicks !clicks! of 10   "
-IF !clicks! LSS 10 (
-    GOTO :LOOP
+FOR /L %%? in () DO (
+    SET /A "frame+=1"
+    IF exist "%TEMP%\%~n0_click" (
+        DEL "%TEMP%\%~n0_click"
+        SET /A "clicks+=1"
+        
+    )
+    ECHO Clicks !clicks!, Frame !frame!
 )
 
-COPY NUL "%TEMP%\%~n0_stop" >NUL
-ECHO Game End
-PAUSE
-EXIT /B
 
 :WATCH
 FOR /L %%# in () DO (
-    IF exist "%TEMP%\%~n0_stop" (
-        EXIT
-    )
-    TASKLIST /FO CSV /NH /FI "WINDOWTITLE eq Select %2" | FIND ".exe" >NUL
-    IF not errorlevel 1 (
+    TASKLIST /FO CSV /NH /FI "WINDOWTITLE eq Select %2*" | FIND ".exe" >NUL
+    IF not "!ERRORLEVEL!" == "1" (
         COPY NUL "%TEMP%\%~n0_click" >NUL
         MODE CON LINES=26 >NUL
         MODE CON LINES=25 >NUL
