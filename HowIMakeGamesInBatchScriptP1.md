@@ -480,7 +480,7 @@ This is a pretty different method. ```(BREAK)``` is a block that does nothing, b
 
 ### Chimeras
 
-This is really easy to do with Powershell or languages with Windows API access (you might not even need Windows API access, some languages get similar inputs with provided functions like Powershell / JScript.NET / C# can just use ```System.Windows.Forms.Cursor``` functions for mouse), in the same way shown in [Input Functions](#input-functions). As a quick example, here's a setup in Powershell that gives you mouse input.
+This is really easy to do with Powershell or languages with Windows API access (you might not even need direct Windows API access, some languages get similar inputs with provided functions like Powershell / JScript.NET / C# can just use ```System.Windows.Forms.Cursor``` functions for mouse), in the same way shown in [Input Functions](#input-functions). As a quick example, here's a setup in Powershell that gives you mouse input.
 
 ```Batch
 @ECHO OFF
