@@ -922,7 +922,7 @@ MODE 80, 25
 SET "mark=ClickTest"
 TITLE %mark%
 
-DEL "%TEMP%\%~n0_click" "%TEMP%\%~n0_stop" 2>NUL
+DEL "%TEMP%\%~n0_click" 2>NUL
 START /B "" CMD /D /C ""%~F0" WATCH %mark%"
 
 SET /A "frame=0", "clicks=0"
