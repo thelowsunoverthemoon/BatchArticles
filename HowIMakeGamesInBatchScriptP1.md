@@ -324,7 +324,7 @@ How it works is that ```ESC[9999;9999H``` moves the cursor as far as it can go, 
 ESC[30;120R
 ```
 
-It uses ```REPLACE /W``` to wait for a key and print that key on its own line:
+It uses ```REPLACE /W``` to get input, for example:
 
 ```
 Press any key to continue . . .
