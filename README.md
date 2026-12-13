@@ -8,18 +8,21 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * [How I make games in Batch Script: Graphics](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)
 * [How I make games in Batch Script: Everything Else](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP3.md)
 * [Intro to Delayed Expansion](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/IntroToDelayedExpansion.md)
+* [Iterators in Batch](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/Iterators.md)
+* [Fun with Batch Script](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/FunWithBatchScript.md)
+
+### Articles TODO
 * Intro to Macros
 * Intro to Command Substitution
-* [Iterators in Batch](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/Iterators.md)
 * HTAs, Chimeras, and more
 * Methods of getting Special Characters
-* [Fun with Batch Script](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/FunWithBatchScript.md)
-  
-### Interesting posts
+
+### Interesting Posts
 * Advanced Multithreading: https://www.dostips.com/forum/viewtopic.php?f=3&t=6601&p=63390#p63390
 * Efficient Powershell Input: https://www.dostips.com/forum/viewtopic.php?f=3&t=6936
 * Alternate Data Streams: https://www.dostips.com/forum/viewtopic.php?t=6185
 * FORFILES command: https://ss64.com/nt/forfiles.html
+* RUNDLL32 command: https://ss64.com/nt/rundll32.html
 * Macros: https://www.dostips.com/forum/viewtopic.php?f=3&t=2518
 * Space Removal in Strings: https://www.dostips.com/forum/viewtopic.php?p=60054
 * Arbitrary Character Generation: https://www.dostips.com/forum/viewtopic.php?t=3857
@@ -28,7 +31,7 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * SETX: https://www.dostips.com/forum/viewtopic.php?f=3&t=5083&p=29897#p29897
 * Undocumented Wildcards: https://www.dostips.com/forum/viewtopic.php?t=6207
 * Efficient While Loops: https://www.dostips.com/forum/viewtopic.php?t=3487
-* Chimeras: https://www.dostips.com/forum/viewtopic.php?style=29&t=5543&start=60
+* Chimeras: https://www.dostips.com/forum/viewtopic.php?style=29&t=5543&start=60, https://stackoverflow.com/questions/9074476/is-it-possible-to-embed-and-execute-vbscript-within-a-batch-file-without-using-a
 * Particle Effects: https://www.dostips.com/forum/viewtopic.php?f=3&t=7447&p=49439#p49439
 * Reading from Sequences that output to stdin: https://www.dostips.com/forum/viewtopic.php?t=9454
 * Math Library: https://www.dostips.com/forum/viewtopic.php?f=3&t=5819
