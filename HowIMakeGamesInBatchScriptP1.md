@@ -907,9 +907,11 @@ FOR /L %%R in () DO (
 
 ### Click Only
 
-If you're trying to go for a more cross compatible script, then unfortunately the [Chimeras](#chimeras) section is your best bet. However, depending on the situation, you can take advantage of the QuickEdit feature in Conhost.
+If you're trying to go for a more backwards compatible script, then unfortunately the [Chimeras](#chimeras) section is your best bet. However, depending on the situation, you can take advantage of the QuickEdit feature in Conhost.
 
 <img width="494" height="248" alt="image" src="https://github.com/user-attachments/assets/93779648-7508-450b-84fa-8e862089cf9c" />
+
+If you're looking for click only, an extremely janky solution is to take advantage of the fact that the console puts "Select" in front of the title when you click (when QuickEdit is enabled, so to be complete you would need extra code to enable it via the ```REG``` family of commands). So if the title is "Test", a click turns it into "Select Test". We can ```START /B``` a second process to use ```TASKLIST``` (to search for a window title to see if there was a click). Since the click stays and freezes the script, it serves another purpose which is to end the selection. For some reason, changing the console size does this, so we can briefly shrink it and restore the size with two ```MODE``` commands. The user does see the brief twitch, and there is latency between clicking.
 
 ```Batch
 @ECHO OFF
@@ -918,7 +920,7 @@ IF not "%~1" == "" (
     GOTO :%~1
 )
 
-FOR /F %%e in ('ECHO PROMPT $E^| cmd') DO (
+FOR /F %%e in ('ECHO PROMPT $E^| CMD') DO (
     SET "E=%%e"
 )
 
@@ -960,7 +962,8 @@ FOR /L %%# in () DO (
     )
 )
 ```
-TODO explain quickedit and title watcher, click only script. expain super janky 2 click script for spefic mouse (eg diff char for each position) (or clever VT100 for each tile a different char but same col)
+
+Theoretically, you could also get the position if the user does a left click + right click + right click (left click selects the character on the console, and the double right click copies and pastes). This could work for like a slower paced game like one of those point and click mystery games. Eg for a mystery game it could work if only certain objects need to be selected. Extremely theoretically, to get the numerical coordinates, you could make every cell a different character and hide it with escape sequences (eg make background and foreground the same), but at that point you're using VT100 escape sequences so might as well use the methods above.
 
 ## Credits
 
