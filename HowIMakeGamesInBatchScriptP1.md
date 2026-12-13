@@ -318,7 +318,37 @@ if not defined width set "height="
 exit /b 0
 ```
 
-TODO: explain why REPLACE /W, the <CON >NUL PAUSE trick (it can be <1 too)
+How it works is that ```ESC[9999;9999H``` moves the cursor as far as it can go, which is the bottom right corner. ```ESC[6n``` then asks where the cursor is, and the console "types" the reply as if it came from the keyboard. So for a 120x30 console:
+
+```
+ESC[30;120R
+```
+
+It uses ```REPLACE /W``` to wait for a key and print that key on its own line:
+
+```
+Press any key to continue . . .
+3
+```
+
+```REPLACE``` gives us the first character and clears the rest of the buffer. That's why we loop and ask 1 character each time. To skip the ones we already have, we use ```PAUSE```. Normally, a ```PAUSE``` empties the keyboard buffer first and then waits for a new key, but if you redirect its input, it takes exactly one character and leaves the rest.
+
+An improvement over this method instead using ```XCOPY /P``` (explained in [VT input](#vt-input)) since it returns all keys pressed. We have to ```TASKKILL``` since ```XCOPY /P``` doesn't end until it reads Y or N, which the sequence output doesn't have:
+
+```Batch
+:CONSIZE
+SET "reply="
+ECHO %\e%[9999;9999H%\e%[6n%\e%[H
+FOR /F "tokens=3" %%C in ('START /B XCOPY /P /L %COMSPEC% . ^& TASKKILL /F /IM xcopy.exe ^>NUL') DO (
+    SET "reply=!reply!%%C"
+)
+FOR /F "tokens=2,3 delims=[;R" %%A in ("%reply%") DO (
+    SET "height=%%A"
+    SET "width=%%B"
+)
+GOTO :EOF
+```
+Though theoretically since we use ```START /B``` it's possible for ```TASKKILL``` to kill ```XCOPY``` before it has the chance to read the buffer.
 
 ## Variations
 
