@@ -450,15 +450,43 @@ This is a pretty different method. ```(BREAK)``` is a block that does nothing, b
 
 ### Chimeras
 
-This is really easy to do with Powershell or other Windows languages, in the same way shown in [Input Functions](#input-functions), because they have access to the Windows API. As a quick example, here's a setup in Powershell that gives you mouse input in the form
+This is really easy to do with Powershell or other Windows languages, in the same way shown in [Input Functions](#input-functions), because they have access to the Windows API. As a quick example, here's a setup in Powershell that gives you mouse input.
 
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+IF not "%~1" == "" (
+    GOTO :%~1
+)
 
+SET $input=POWERSHELL ^
+$api = Add-Type -PassThru -Name Api -MemberDefinition ' ^
+    [DllImport(\"kernel32\")] public static extern IntPtr GetStdHandle(int n); ^
+    [DllImport(\"kernel32\")] public static extern void SetConsoleMode(IntPtr h, int mode); ^
+    [DllImport(\"kernel32\")] public static extern void ReadConsoleInput(IntPtr h, int[] e, int n, int[] got); ^
+'; ^
+$in = $api::GetStdHandle(-10); ^
+$api::SetConsoleMode($in, 0x90); ^
+$e = New-Object int[] 5; ^
+While ($true) { ^
+    $api::ReadConsoleInput($in, $e, 1, @(0)); ^
+    if ($e[0] -eq 2) { ^
+        Write-Host (($e[1] -band 0xFFFF) + 1) (($e[1] -shr 16) + 1) $e[2] ^
+    } ^
+}
+%$input% >"%TEMP%\%~n0.txt" | "%~F0" GAME <"%TEMP%\%~n0.txt"
 
+:GAME
+FOR /L %%R in () DO (
+    SET "line="
+    SET /P "line="
+    IF defined line (
+        ECHO !line!
+    )
+)
+```
 
-
-
-
-
+Unfortunately .NET doesn't have console mouse position so we have to use ```DllImport``` for Windows API calls. ```SetConsoleMode``` is also needed to turn off QuickEdit since otherwise if you clicked something it would freeze the script.
 
 ### DISPDIAG method
 
@@ -791,9 +819,61 @@ Unfortunately since Y is fixed, that means Y copies the file, so ```CONTROL``` d
 
 Adding mouse inputs is pretty trivial since TODO
 
-As an alternative going forward, we can use ```WINGET``` in place of it. Unfortunately it only works on ```WINGET``` 1.9+ as it was introduced when Sixels were introduced to Windows Terminal, but that means this method will have a long shelf life.
+As an alternative going forward, we can use ```WINGET``` in place of it. Unfortunately it only works on ```WINGET``` 1.9+ as it was introduced when Sixels were introduced to Windows Terminal, but that means this method will have a long shelf life. Furthermore, there's no need for weird Bash stuff.
 
-TODO Winget code / explaantion
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET "cfg=%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json"
+IF not "%~1" == "" (
+    GOTO :%~1
+)
+
+REN "%cfg%" settings.json.bak 2>NUL
+>"%cfg%" ECHO {"visual":{"enableSixels":true}}
+
+START /B "" COMP >NUL
+START /B "" WINGET --info
+PING -n 3 127.0.0.1 >NUL
+START /B "" CMD /C CALL "%~F0" MAIN
+
+EXIT /B
+
+:MAIN
+FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%E"
+)
+TASKKILL /F /IM comp.exe >NUL
+
+ECHO %\e%[c
+PING -n 3 127.0.0.1 >NUL
+DEL "%cfg%"
+REN "%cfg%.bak" settings.json 2>NUL
+
+CLS
+ECHO %\e%[?1003h%\e%[?1006h
+XCOPY /P /L "%~F0" "%TEMP%\" >"%TEMP%\%~n0.txt" | "%~F0" GAME <"%TEMP%\%~n0.txt"
+
+EXIT /B
+
+:GAME
+FOR /L %%R in () DO (
+    SET "key="
+    SET /P "key="
+    SET "key=!key:~-1!"
+    IF "!key!" == "<" (
+        SET "report="
+    ) else IF /I "!key!" == "M" (
+        FOR /F "tokens=1-3 delims=;" %%A in ("!report!") DO (
+            ECHO %%B %%C %%A
+        )
+    ) else IF /I "!key!" == "N" (
+        EXIT
+    ) else IF not "!key!" == " " (
+        SET "report=!report!!key!"
+    )
+)
+```
 
 ### Click Only
 
@@ -801,6 +881,55 @@ If you're trying to go for a more cross compatible script, then unfortunately th
 
 <img width="494" height="248" alt="image" src="https://github.com/user-attachments/assets/93779648-7508-450b-84fa-8e862089cf9c" />
 
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+IF not "%~1" == "" (
+    GOTO :%~1
+)
+
+FOR /F %%e in ('ECHO PROMPT $E^| cmd') DO (
+    SET "E=%%e"
+)
+
+SET "mark=QE%RANDOM%"
+TITLE %mark%
+
+DEL "%TEMP%\%~n0_click" "%TEMP%\%~n0_stop" 2>NUL
+MODE 80, 25
+START /B "" CMD /D /C ""%~F0" WATCH %mark%"
+
+SET /A "frame=0", "clicks=0"
+
+:LOOP
+SET /A "frame+=1"
+IF exist "%TEMP%\%~n0_click" (
+    DEL "%TEMP%\%~n0_click"
+    SET /A "clicks+=1"
+)
+<NUL SET /P "=%E%[H%E%[?25lFrame !frame!   Clicks !clicks! of 10   "
+IF !clicks! LSS 10 (
+    GOTO :LOOP
+)
+
+COPY NUL "%TEMP%\%~n0_stop" >NUL
+ECHO Game End
+PAUSE
+EXIT /B
+
+:WATCH
+FOR /L %%# in () DO (
+    IF exist "%TEMP%\%~n0_stop" (
+        EXIT
+    )
+    TASKLIST /FO CSV /NH /FI "WINDOWTITLE eq Select %2" | FIND ".exe" >NUL
+    IF not errorlevel 1 (
+        COPY NUL "%TEMP%\%~n0_click" >NUL
+        MODE CON LINES=26 >NUL
+        MODE CON LINES=25 >NUL
+    )
+)
+```
 TODO explain quickedit and title watcher, click only script. expain super janky 2 click script for spefic mouse (eg diff char for each position) (or clever VT100 for each tile a different char but same col)
 
 ## Credits
