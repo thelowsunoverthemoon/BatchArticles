@@ -936,7 +936,6 @@ FOR /L %%? in () DO (
     ECHO Clicks !clicks!, Frame !frame!
 )
 
-
 :WATCH
 FOR /L %%# in () DO (
     TASKLIST /FO CSV /NH /FI "WINDOWTITLE eq Select %2*" | FIND ".exe" >NUL
