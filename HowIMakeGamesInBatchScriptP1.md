@@ -215,7 +215,7 @@ SET /A "a=1",^
 
 ```
 
-While this means your program won't be pure Batch, and some environments block Powershell, this is a clean way to do multi character inputs and mouse input (not shown but it is quite easy). However, there does exist an extremely ugly method to get these capabilities in Batch Script using the little known ```DISPDIAG``` [command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dispdiag). See the [Variations](#Variations) for more info. Using this logic, we can get combinations of inputs and parse it using string substitution for example.
+While this means your program won't be pure Batch, and some environments block Powershell, this is a clean way to do multi character / special character inputs and mouse input. I go into this more detail in [Chimeras](#chimeras). Using this logic, we can get combinations of inputs and parse it using string substitution for example.
 
 ```Batch
 IF defined input (
