@@ -115,8 +115,118 @@ for /l %%# in () do (
 
 <img src="img/matrix.gif" >
 
+We can combine this font trick with mouse input (via ```WINGET``` method) in [part 1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md) to really make the console feel like a GUI. Here, I also use the QuickEdit registry key so that clicking won't freeze the script.
 
-    
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET "cfg=%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json"
+IF "%~1" == "" (
+    >NUL REG ADD HKCU\Console\TicTacToe /v FaceName /t REG_SZ /d "Consolas" /f
+    >NUL REG ADD HKCU\Console\TicTacToe /v FontSize /t REG_DWORD /d 0x480000 /f
+    >NUL REG ADD HKCU\Console\TicTacToe /v QuickEdit /t REG_DWORD /d 0 /f
+    START "TicTacToe" "%~0" Font
+    EXIT
+) else IF "%~1" == "Font" (
+    >NUL REG DELETE HKCU\Console\TicTacToe /f
+) else (
+    GOTO :%~1
+)
+
+MODE 11, 5
+CHCP 65001 >NUL
+TITLE Loading...
+
+FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%E"
+)
+ECHO %\e%[40;30m%\e%[2J%\e%[?25l
+
+REN "%cfg%" settings.json.bak 2>NUL
+>"%cfg%" ECHO {"visual":{"enableSixels":true}}
+
+START /B "" COMP >NUL 2>NUL
+START /B "" WINGET --info
+PING -n 3 127.0.0.1 >NUL
+START /B "" CMD /C CALL "%~F0" MAIN
+
+EXIT
+
+:MAIN
+TASKKILL /F /IM comp.exe /IM winget.exe >NUL
+DEL "%cfg%"
+REN "%cfg%.bak" settings.json 2>NUL
+
+ECHO %\e%[97m%\e%[?1000h%\e%[?1006h
+XCOPY /P /L "%~F0" "%TEMP%\" >"%TEMP%\%~n0.txt" | "%~F0" GAME <"%TEMP%\%~n0.txt"
+EXIT
+
+:GAME
+CALL :NEW
+FOR /L %%# in () DO (
+    SET "key="
+    SET /P "key="
+    SET "key=!key:~-1!"
+    IF "!key!" == "<" (
+        SET "report="
+    ) else IF "!key!" == "M" (
+        FOR /F "tokens=2,3 delims=;" %%A in ("!report!") DO (
+            SET /A "row=%%B / 2 + 1", "col=%%A / 4 + 1"
+            CALL :TURN !row! !col!
+        )
+    ) else IF not "!key!" == " " (
+        SET "report=!report!!key!"
+    )
+)
+
+:TURN
+IF defined over (
+    GOTO :NEW
+) else IF defined c%1.%2 (
+    GOTO :EOF
+)
+
+SET "c%1.%2=%turn%"
+SET /A "moves+=1", "y=%1 * 2 - 1", "x=%2 * 4 - 2"
+<NUL SET /P "=%\e%[%y%;%x%H%turn%"
+
+IF "%moves%" == "9" (
+    SET "over=Draw"
+)
+FOR %%W in ("%1.1 %1.2 %1.3" "1.%2 2.%2 3.%2" "1.1 2.2 3.3" "1.3 2.2 3.1") DO (
+    FOR /F "tokens=1-3" %%A in (%%W) DO (
+        IF "!c%%A!!c%%B!!c%%C!" == "%turn%%turn%%turn%" (
+            SET "over=%turn% wins"
+        )
+    )
+)
+IF defined over (
+    TITLE %over%
+    GOTO :EOF
+)
+
+IF "%turn%" == "X" (
+    SET "turn=O"
+) else (
+    SET "turn=X"
+)
+TITLE %turn%'s turn
+GOTO :EOF
+
+:NEW
+SET "over="
+SET "moves=0"
+SET "turn=X"
+FOR %%C in (1.1 1.2 1.3 2.1 2.2 2.3 3.1 3.2 3.3) DO (
+    SET "c%%C="
+)
+TITLE %turn%'s turn
+<NUL SET /P "=%\e%[2J%\e%[H   │   │%\e%[E───┼───┼───%\e%[E   │   │%\e%[E───┼───┼───%\e%[E   │   │"
+GOTO :EOF
+```
+
+<img src="img/tic.gif" >
+
 ## VT100 Escape Sequences
 
 VT100 escape sequence support allows for easy colour graphics in Batch Script: mainly, allowing for arbitrary cursor positioning and multiple colours in one console. Of course, there were ways to do this before VT100 support, but they were cumbersome and obscure.
