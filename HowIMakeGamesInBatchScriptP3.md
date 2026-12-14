@@ -4,10 +4,14 @@
 
 
 ## Music
+simple method, method for many sounds
+
 
 ## Framerate
+the equation and breakdown
 
 ## Hitboxes
+oneon one, one to many, many to many
 
 ## Optimization Tips
 
