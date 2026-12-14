@@ -11,9 +11,15 @@
 
 ## Optimization Tips
 
-### SET Performance
-Variable naming (which goes first), env size (clearing)
+### Environment Size
 
-### CALL and GOTO
+### Variable Naming / Caching
+
+### CALL vs. GOTO
 
 ### Branchless Programming
+
+### FOR /F
+
+### External vs Internal commands
+ sometimes u need perofmrance analysis since highly abstracted lang. give the REM example
