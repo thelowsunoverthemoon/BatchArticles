@@ -33,7 +33,9 @@ extra cmd, choicee one
  sometimes u need perofmrance analysis since highly abstracted lang. give the REM example
 
 ## Approximations
-math lib. sin, cos, abs, tan
+add math lib.
+sin, cos, abs, tan (approximtions, taylor series, etc)
+fixed point numbers
 
 ## Example
 ANimation with WINGET
