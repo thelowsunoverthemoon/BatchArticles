@@ -32,5 +32,8 @@ extra cmd, choicee one
 ### External vs Internal commands
  sometimes u need perofmrance analysis since highly abstracted lang. give the REM example
 
+## Approximations
+math lib. sin, cos, abs, tan
+
 ## Example
 ANimation with WINGET
