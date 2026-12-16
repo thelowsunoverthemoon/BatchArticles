@@ -8,6 +8,7 @@ This is the second part of my guide to making games in Batch Script ([part 1](ht
 * [VT100 Escape Sequences](#vt100-escape-sequences)
   * [Before VT100](#before-vt100)
   * [Prerequisites](#prerequisites)
+  * [Using Sequences](#using-sequences)
   * [Clearing](#clearing)
   * [Colours](#colours)
   * [Positioning](#positioning)
@@ -357,7 +358,7 @@ ECHO %\e%[21;60H%\e%[1J ^
              !par.disp! ^
              %\e%[2;4HLowsun 2025 ^
              %\e%[10;23H┳┳┓        ┓%\e%[1B%\e%[12D┃┃┃┏┓┏┳┓┏┓┏┫┏┓┏┓┏┓%\e%[1B%\e%[18D┛ ┗┗┛┛┗┗┗┛┗┻┗┛┛ ┗┻ ^
-             %\e%[1B%ESC%[30D%\e%[38;2;129;197;240m♦︎%\e%[0m%ESC%[1m Lunar Glow %\e%[0m%ESC%[38;2;129;197;240m♦︎%\e%[0m ^
+             %\e%[1B%\e%[30D%\e%[38;2;129;197;240m♦︎%\e%[0m%\e%[1m Lunar Glow %\e%[0m%\e%[38;2;129;197;240m♦︎%\e%[0m ^
              %\e%[15;27HSelect (A^)
 ```
 
@@ -393,13 +394,30 @@ ECHO %\e%[?25l
 
 ### Colours
 
-The colour sequences are very straightforward. The sequences under [Text Formatting]([https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#extended-colors](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#text-formatting)) are based on the original 16 colour palette. The [Extended Colour](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#extended-colors) let you give RGB colours / backgrounds to the text. Note that the colours / backgrounds persist until a new colour / background is set. So, if you set the background colour for a certain sprite, you typically want to do a ```%\e%[0m``` to reset the background back to normal. Something nice is that you can even have 2 "pixels" in a single character by setting the background / foreground on a ```▄``` character. 
+The colour sequences are very straightforward. The sequences under [Text Formatting](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#text-formatting) are based on the original 16 colour palette. The [Extended Colour](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#extended-colors) let you give RGB colours / backgrounds to the text. Note that the colours / backgrounds persist until a new colour / background is set. So, if you set the background colour for a certain sprite, you typically want to do a ```%\e%[0m``` to reset the background back to normal. Something nice is that you can even have 2 "pixels" in a single character by setting the background / foreground on a ```▄``` character. 
 
-The more interesting sequences are the "Modify Screen Colour" sequences. The screen color palette index in the "Behaviour" tab refers to the colour palettes you can see in the settings. For example, in Conhost:
+The more interesting sequences are the "Modify Screen Colour" sequences. They change what a colour looks like, including text that's already on the screen. So you can draw something once, and then animate it by only changing its colours. How it works is that the console has a palette, which is a numbered list of colours. You can see the first 16 in the settings. For example, in Conhost:
+
 
 <img width="511" height="335" alt="image" src="https://github.com/user-attachments/assets/4d2d2eb5-3126-4ec3-8c95-175f98a86e86" />
 
-Those sequences change those palettes. Now, you might ask why this is useful? Well, this provides an alternative way of rendering in Terminal (not Conhost). In Terminal, setting those sequences retroactively updates the colours previously written. Therefore, by rendering this way, you might only need to "render once" by having sequences shifting colours instead of writing characters. This can potentially save on sprite size, and also make certain effects much easier. For example, a shifting background script and video by user [Grub4k](https://github.com/Grub4K):
+When you use the non RGB color sequences, each of those colours map to one of the original 16 colour palettes. For example, ```ESC[91m```maps to palette colour 9, which is bright red by default. This below sequence changes colour 9 to green, and all the text with ```ESC[91m``` turns green too:
+
+```Batch
+ECHO %\e%[91mHello
+PAUSE
+ECHO %\e%]4;9;rgb:00/ff/00%\e%\
+```
+
+Here's the full mapping for the original 16 colours:
+
+| Palette number | Text | Background |
+| ------------- | ------------- | ------------- |
+| 0 to 7 | ```30``` to ```37``` | ```40``` to ```47``` |
+| 8 to 15 | ```90``` to ```97``` | ```100``` to ```107``` |
+
+
+Now, you might ask why this is useful? Well, this provides an alternative way of rendering. Setting those sequences retroactively updates all the text drawn with palette colours. Therefore, by rendering this way, you might only need to "render once" by having sequences shifting colours instead of writing characters. This can potentially save on sprite size, and also make certain effects much easier (eg fractals, but there you can also use string susbtitution too). To use a palette colour, use the sequences ```38;5;n``` and ```48;5;n``` (in Conhost the full behaviour works from 0 to 15. Anything above that, it still draws the colour based on the xterm 256 colour values, it just doesn't update them retroactively because they don't point to any palette) or the original 16 colour sequences. Something to keep in mind is that Conhost only supports the original 16 colour palette as described above. Terminal, however also lets you use palette colours up to 255. For example, a shifting background script / video by user [Grub4k](https://github.com/Grub4K) (on Terminal only since it uses palettes above 15):
 
 ```Batch
 @echo off
@@ -491,6 +509,19 @@ FOR %%L in (Hilda Sugotho il-sanqe) DO (
 
 <img width="722" height="432" alt="image" src="https://github.com/user-attachments/assets/feea74c2-022b-41b7-8f38-c0d3c1017670" />
 
+Sometimes the scrolling sequences also come in handy since you can just scroll part of the screen. For example the "Set Scrolling Region" sequence, makes only specific rows scroll. So for example in an RPG game you can have a text log with normal ```ECHO```s, and the stats above it never have to be redrawn:
+
+```Batch
+ECHO %\e%[2J%\e%[HSome Stats
+ECHO ------------------%\e%[3;11r%\e%[3;1H
+FOR /L %%C in (1, 1, 40) DO (
+    ECHO Item %%C
+)
+```
+
+Use ```ESC[r``` to make the scrolling normal again.
+
+
 ## Sixels
 
 Sixels are a new addition to Terminal only, not Conhost. I haven't used Sixels extensively, but there are a lot of [cool effects you can do](https://github.com/microsoft/terminal/pull/17421#issuecomment-2177165191). However, I have used it for actual "sprites" in [Momodora: Lunar Glow](https://github.com/thelowsunoverthemoon/MomodoraLunarGlow). I would say the biggest issue is that you reach the line limit quickly since Sixel sprites are quite long. Hence, why in that game I chose to combine both normal characters and sprites.
@@ -521,3 +552,20 @@ Showing Unicode characters is always good for these text based games. However, t
 * The font you are using has to have those characters
 
 The reason being is that the code page sets in between the console's byte stream and the font. Windows uses the bytes from ```stdout``` and maps those bytes into code points (like "this is a C") based on the code page, then the font maps those code points to the actual glyphs. The default code page for United States English is 437, which is the legacy, 1 byte per code point code page; hence, why you need to change it.
+
+If you just want boxes, you can also use the Line Drawing Mode sequences. Honestly, pretty useless, but I guess if you don't want to set the code page or save in UTF-8 you can use these. If you use ```ESC(0```, it turns some of the lower case letters into box characters, and ```ESC(B``` turns them back:
+
+```Batch
+ECHO %\e%(0lqqqwqqqk%\e%(B
+ECHO %\e%(0x   x   x%\e%(B
+ECHO %\e%(0tqqqnqqqu%\e%(B
+ECHO %\e%(0mqqqvqqqj%\e%(B
+```
+
+| Letters | Characters |
+| ------------- | ------------- |
+| ```l k m j``` | ```┌ ┐ └ ┘``` |
+| ```t u w v n``` | ```├ ┤ ┬ ┴ ┼``` |
+| ```q x``` | ```─ │``` |
+| ```a``` and ````` ` ````` | ```▒ ♦``` |
+
