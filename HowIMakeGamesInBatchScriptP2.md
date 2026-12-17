@@ -15,7 +15,7 @@ This is the second part of my guide to making games in Batch Script ([part 1](ht
 * [Sixels](#sixels)
 * [Code Pages](#code-pages)
 * [Credits](#credits)
-* 
+  
 ## Font
 
 Changing the font can be useful when you have a custom font with sprites, for example. Font changing can be done by using the [REG](https://ss64.com/nt/reg.html) family of commands. These commands edit the registry, which contains configurations for the operating system, applications, and user preferences. Tangentially, these commands are quite useful for many of the annoying things in Windows. For example, disabling Cortana in Windows 10:
