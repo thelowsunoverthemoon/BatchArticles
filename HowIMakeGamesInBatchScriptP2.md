@@ -14,7 +14,8 @@ This is the second part of my guide to making games in Batch Script ([part 1](ht
   * [Positioning](#positioning)
 * [Sixels](#sixels)
 * [Code Pages](#code-pages)
-  
+* [Credits](#credits)
+* 
 ## Font
 
 Changing the font can be useful when you have a custom font with sprites, for example. Font changing can be done by using the [REG](https://ss64.com/nt/reg.html) family of commands. These commands edit the registry, which contains configurations for the operating system, applications, and user preferences. Tangentially, these commands are quite useful for many of the annoying things in Windows. For example, disabling Cortana in Windows 10:
@@ -569,3 +570,6 @@ ECHO %\e%(0mqqqvqqqj%\e%(B
 | ```q x``` | ```─ │``` |
 | ```a``` and ````` ` ````` | ```▒ ♦``` |
 
+## Credits
+
+Credits to [IcarusLives](https://github.com/IcarusLivesHF) and [einstein1969](https://www.dostips.com/forum/memberlist.php?mode=viewprofile&u=3864&sid=9f0ed3feb17c20f8ac1d8cedff98eb98) for making awesome graphics in Batch, and the Dostips community for Batch Script discoveries. Would recommend checking out both their posts for very interesting graphics posts.
