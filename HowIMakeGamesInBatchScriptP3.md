@@ -2,8 +2,13 @@
 
 ## Introduction
 
+This is the final part of my guide to making games in Batch Script ([part1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md), [part2](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)) and covers everything else. Basically just the miscellaneous things that couldn't fit into a topic, and aren't that important; it's more like a bunch of tips and tricks.
 
 ## Music
+
+### Beeps
+
+### For Games
 simple method, method for many sounds
 
 
@@ -39,3 +44,5 @@ fixed point numbers
 
 ## Example
 ANimation with WINGET
+
+## Credits
