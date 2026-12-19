@@ -117,7 +117,7 @@ for /l %%# in () do (
 
 <img src="img/matrix.gif" >
 
-We can combine this font trick with mouse input (via ```WINGET``` method) in [part 1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md) to really make the console feel like a GUI. Here, I also use the QuickEdit registry key so that clicking won't freeze the script.
+We can combine this font trick with mouse input (via ```WINGET``` method) in [part 1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md) to really make the console feel like a GUI. This is a Tic Tac Toe script, but note it's for Conhost only since it resizes the console / font. Here, I also use the QuickEdit registry key so that clicking won't freeze the script. I'm not sure why the gif is stuttering so much, but it's actually very smooth on my end.
 
 ```Batch
 @ECHO OFF
