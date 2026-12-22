@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This is the final part of my guide to making games in Batch Script ([part1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md), [part2](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)) and covers everything else. Basically just the miscellaneous things that couldn't fit into a topic, and aren't that important; it's more like a bunch of tips and tricks.
+This is the 3rd part of my guide to making games in Batch Script ([part1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md), [part2](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)) and covers everything else. Basically just the miscellaneous things that couldn't fit into a topic, and aren't that important; it's more like a bunch of tips and tricks. I was going to make this the final one, but I realize I want to do one last part for Networking.
 
 ## Music
 
