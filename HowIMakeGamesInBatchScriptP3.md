@@ -224,7 +224,48 @@ So the animation loops every 2.4 seconds no matter how many frames you get. A sl
 
 
 ## Hitboxes
-oneon one, one to many, many to many
+
+Batch has no objects or arrays, so hitboxes are really just comparing numbers and strings. How you do it depends on how many things are checking against how many things.
+
+### One on One
+
+The simplest one is when things take up one cell. Just compare the positions as a string:
+
+```Batch
+IF "!player.y!;!player.x!" == "!ghost.y!;!ghost.x!" (
+    // caught
+)
+```
+
+The ```;``` in between matters. Without it, ```1``` and ```12``` would be the same as ```11``` and ```2```, since both are ```112```. ```;``` is just an arbitrary delimiter, you can use anything like ```$``` or whatever is the format needed. If things are bigger or more complex than one cell, you can just use a ```SET /A``` with some bit fiddling. IcarusLives has many good examples of this [here](https://github.com/IcarusLivesHF/Batch-Script-Projects/blob/cb7e5baea3f7deecb9c397939d5aec1343f0de1f/collision_examples/collisionLineLine/sketch/lib/collision.bat). For example for a circle on circle collision:
+
+```Batch
+rem  CircleCircle c1x c1y c1r c2x c2y c2r        <rtn> !COLLISION! 0:false or 1:true
+set "CircleCircle=a=c1x-c2x,b=c1y-c2y,COLLISION=((~((c1r+c2r)-!sqrt(n):n=a*a + b*b!)>>31)&1)"
+```
+
+See [Branchless Programming](#branchless-programming) for more on this topic.
+
+### One to Many
+
+When one thing checks against many (the player against walls or coins), you can just put them all in one string and check if your position is in it. For example:
+
+```Batch
+SET "walls= 3;4 3;5 3;6 7;10 "
+IF not "!walls: %y%;%x% =!" == "!walls!" (
+    // there's a wall here
+)
+```
+
+String substitution removes your cell from the string. If the string changed, your cell was in it. As you can see, it's one command no matter how many walls there are. The surrounding spaces are important, for the same reason as the ```;``` above. Another method if there's not that many walls is to just set it as a variable and use it like so:
+
+```Batch
+IF defined wall.!y!.!x! (
+    // there's a wall here
+)
+```
+
+But if you have many walls it might not be worth it to do it this way even if it's easier to manipulate, see [Environment Size](#environment-size). This is more for like if there's a special gem in each level, or something similar.
 
 ## Optimization Tips
 
