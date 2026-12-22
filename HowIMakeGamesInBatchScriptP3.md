@@ -145,7 +145,85 @@ FOR /L %%# in () DO (
 Here we just create 4 player objects and use them as like a "pool" to run sounds, but that means that you can only have 4 sounds at once. You can obviously up this number.
 
 ## Framerate
-the equation and breakdown
+
+### The Equation
+
+Typically our game runs in an infinite ```FOR /L``` loop. So we need some way to slow it down to a consistent speed, otherwise your game runs at a different speed on every PC. The problem is that stuff like ```TIMEOUT``` or ```PING``` or ```PATHPING``` is slow / blocking (and ```TIMEOUT``` and ```PING``` don't have less than a second) so we have to look for manual methods. In some of my older games, a common way was a busy loop, like this one from my [Google Dinosaur](https://github.com/thelowsunoverthemoon/Arcade.bat/blob/master/Scripts/GoogleDinosaur.bat):
+
+```Batch
+SET "framerate=FOR /L %%J in (1,500,1000000) DO REM"
+```
+
+The problem is that it's arbitrary based on your PC speed. The better way is to not wait at all, and instead check the clock every loop, and only do a frame when enough time has passed. This is good because it's not blocking so for example in a simulation you can still do other things. This is what I use in most of my games, based on code by einstein1969:
+
+```Batch
+FOR /F "tokens=1-4 delims=:.," %%A in ("!TIME: =0!") DO SET /A "t1=(((1%%A*60)+1%%B)*60+1%%C)*100+1%%D-36610100"
+
+FOR /L %%# in () DO (
+    FOR /F "tokens=1-4 delims=:.," %%A in ("!TIME: =0!") DO SET /A "t2=(((1%%A*60)+1%%B)*60+1%%C)*100+1%%D-36610100", "dt=t2-t1"
+    IF !dt! GEQ 5 (
+        SET /A "t1=t2", "frame+=1"
+        TITLE Frame !frame!
+    )
+)
+```
+
+ ```%TIME%``` looks like ```13:05:09.27```, which is hours, minutes, seconds and hundredths of a second. The ```FOR /F``` splits it on ```:```, ```.``` and ```,``` into ```%%A``` to ```%%D```. The comma is there because in some regions, the decimal separator is a comma (```13:05:09,27```). And ```!TIME: =0!``` is there because before 10 AM, the hour has a leading space instead of a zero (``` 9:05:09.27```), which would mess up the tokens. Then we want the time in hundredths of a second since midnight, which would be:
+
+```
+((hours * 60 + minutes) * 60 + seconds) * 100 + hundredths
+```
+
+The problem is ```09```. In ```SET /A```, any number that starts with ```0``` is octal, so ```08``` and ```09``` aren't valid numbers at all, and ```SET /A "x=08"``` gives you:
+
+```
+Invalid number.  Numeric constants are either decimal (17),
+hexadecimal (0x11), or octal (021).
+```
+
+That's why each part has a ```1``` in front of it: ```1%%A``` turns ```09``` into ```109```, which is a normal number. But now every part is 100 too big, so the ```36610100``` at the end takes those extra 100s back out:
+
+```
+((100 * 60 + 100) * 60 + 100) * 100 + 100 = 36610100
+```
+
+Now ```dt``` is how many hundredths of a second passed since the last frame, and ```IF !dt! GEQ 5``` means at most 20 frames a second. One thing to watch out for is midnight. At midnight, ```t2``` goes back to 0, so ```dt``` becomes hugely negative, and since it's never going to be ```GEQ 5``` again, ```t1``` never gets updated, and the game will freeze, so a simple fix is to wrap it around a day (8640000 hundredths), but this is just a very rare edge case.
+
+```Batch
+SET /A "dt=(t2 - t1 + 8640000) %% 8640000"
+```
+
+```%TIME%``` only updates every hundredth of a second, so that's the most precision you can get. Also, if your game feels sluggish with key repeat, ```MODE CON rate=31 delay=0``` sets the keyboard repeat rate to the fastest and the delay to the shortest, which makes movement with held keys feel much smoother (but it changes it for the whole user).
+
+### A Shorter Clock
+
+Doing the full equation every loop is a ```FOR /F``` and a long ```SET /A```. If your frames are never more than a minute apart (and for a game, they aren't), you only need the seconds and the hundredths:
+
+```Batch
+SET /A "last=1!TIME:~-5,2!!TIME:~-2!"
+FOR /L %%# in () DO (
+    SET /A "clock=1!TIME:~-5,2!!TIME:~-2!", "dt=(clock - last + 6000) %% 6000"
+    IF !dt! GEQ 5 (
+        SET /A "last=clock", "frame+=1"
+        TITLE Frame !frame!
+    )
+)
+```
+
+```!TIME:~-5,2!``` is the seconds and ```!TIME:~-2!``` is the hundredths. Counting from the end means it doesn't matter whether the hour has a leading space or not, or what the separator is. The ```1``` in front is the same octal fix. So the clock is a number from ```10000``` to ```15999```, and it goes back to the start every minute. The ```+ 6000``` and ```%% 6000``` fix that wrap, just like the midnight fix above.
+
+### Ticks vs. Clock
+
+There are two ways to use the time. The first is fixed ticks. Every time enough time passes, you do one "tick" of game logic, and everything in the game is counted in ticks. For example, in my [Plants Vs Zombies](https://github.com/thelowsunoverthemoon/Arcade.bat/blob/master/Scripts/PlantsVsZombies.bat), a tick happens when ```dt GTR 1```, so at most 50 a second, and a zombie moves one step every so many ticks. On a slow PC that can only manage 40 ticks a second, the whole game just runs a bit slower, but it plays exactly the same. This is what you want for game logic, since collisions and timers stay consistent.
+
+The second is driving the animation directly from the clock. In the animation from our [Example](#Example), the position in the animation is just the clock:
+
+```Batch
+SET /A "now=1!TIME:~-5,2!!TIME:~-2! %% 240"
+```
+
+So the animation loops every 2.4 seconds no matter how many frames you get. A slow PC just shows fewer frames, but the shape still turns at the same speed, whih is ideal for animations / simulations.
+
 
 ## Hitboxes
 oneon one, one to many, many to many
