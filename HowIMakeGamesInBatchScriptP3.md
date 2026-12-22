@@ -154,7 +154,7 @@ Typically our game runs in an infinite ```FOR /L``` loop. So we need some way to
 SET "framerate=FOR /L %%J in (1,500,1000000) DO REM"
 ```
 
-The problem is that it's arbitrary based on your PC speed. The better way is to not wait at all, and instead check the clock every loop, and only do a frame when enough time has passed. This is good because it's not blocking so for example in a simulation you can still do other things. This is what I use in most of my games, based on code by einstein1969:
+The problem is that it's arbitrary based on your PC speed. The better way is to not wait at all, and instead check the clock every loop, and only do a frame when enough time has passed. This is what I use in most of my games, based on code by einstein1969:
 
 ```Batch
 FOR /F "tokens=1-4 delims=:.," %%A in ("!TIME: =0!") DO SET /A "t1=(((1%%A*60)+1%%B)*60+1%%C)*100+1%%D-36610100"
