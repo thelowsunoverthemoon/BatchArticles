@@ -146,7 +146,7 @@ Here we just create 4 player objects and use them as like a "pool" to run sounds
 
 ## Framerate
 
-### The Equation
+### Classic Ticks
 
 Typically our game runs in an infinite ```FOR /L``` loop. So we need some way to slow it down to a consistent speed, otherwise your game runs at a different speed on every PC. The problem is that stuff like ```TIMEOUT``` or ```PING``` or ```PATHPING``` is slow / blocking (and ```TIMEOUT``` and ```PING``` don't have less than a second) so we have to look for manual methods. In some of my older games, a common way was a busy loop, like this one from my [Google Dinosaur](https://github.com/thelowsunoverthemoon/Arcade.bat/blob/master/Scripts/GoogleDinosaur.bat):
 
@@ -195,9 +195,9 @@ SET /A "dt=(t2 - t1 + 8640000) %% 8640000"
 
 ```%TIME%``` only updates every hundredth of a second, so that's the most precision you can get. Also, if your game feels sluggish with key repeat, ```MODE CON rate=31 delay=0``` sets the keyboard repeat rate to the fastest and the delay to the shortest, which makes movement with held keys feel much smoother (but it changes it for the whole user).
 
-### A Shorter Clock
+### Shorter Ticks
 
-Doing the full equation every loop is a ```FOR /F``` and a long ```SET /A```. If your frames are never more than a minute apart (and for a game, they aren't), you only need the seconds and the hundredths:
+Doing the full equation every loop is a ```FOR /F``` and a long ```SET /A```. If your frames are never more than a minute apart (and for a game, they probably aren't), you only need the seconds/hundredths:
 
 ```Batch
 SET /A "last=1!TIME:~-5,2!!TIME:~-2!"
@@ -210,7 +210,7 @@ FOR /L %%# in () DO (
 )
 ```
 
-```!TIME:~-5,2!``` is the seconds and ```!TIME:~-2!``` is the hundredths. Since we count from the end means it doesn't matter whether the hour has a leading space or not, or what the separator is. The ```1``` in front is the same octal fix. So the clock is a number from ```10000``` to ```15999```, and it goes back to the start every minute. The ```+ 6000``` and ```%% 6000``` fix that wrap, just like the midnight fix above.
+```!TIME:~-5,2!``` is the seconds and ```!TIME:~-2!``` is the hundredths. Since we count from the end means it doesn't matter whether the hour has a leading space or not, or what the separator is. So the clock is a number from ```10000``` to ```15999```, and it goes back to the start every minute.
 
 ### Ticks vs. Clock
 
