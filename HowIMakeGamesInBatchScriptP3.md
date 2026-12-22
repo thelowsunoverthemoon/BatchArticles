@@ -210,13 +210,11 @@ FOR /L %%# in () DO (
 )
 ```
 
-```!TIME:~-5,2!``` is the seconds and ```!TIME:~-2!``` is the hundredths. Counting from the end means it doesn't matter whether the hour has a leading space or not, or what the separator is. The ```1``` in front is the same octal fix. So the clock is a number from ```10000``` to ```15999```, and it goes back to the start every minute. The ```+ 6000``` and ```%% 6000``` fix that wrap, just like the midnight fix above.
+```!TIME:~-5,2!``` is the seconds and ```!TIME:~-2!``` is the hundredths. Since we count from the end means it doesn't matter whether the hour has a leading space or not, or what the separator is. The ```1``` in front is the same octal fix. So the clock is a number from ```10000``` to ```15999```, and it goes back to the start every minute. The ```+ 6000``` and ```%% 6000``` fix that wrap, just like the midnight fix above.
 
 ### Ticks vs. Clock
 
-There are two ways to use the time. The first is fixed ticks. Every time enough time passes, you do one "tick" of game logic, and everything in the game is counted in ticks. For example, in my [Plants Vs Zombies](https://github.com/thelowsunoverthemoon/Arcade.bat/blob/master/Scripts/PlantsVsZombies.bat), a tick happens when ```dt GTR 1```, so at most 50 a second, and a zombie moves one step every so many ticks. On a slow PC that can only manage 40 ticks a second, the whole game just runs a bit slower, but it plays exactly the same. This is what you want for game logic, since collisions and timers stay consistent.
-
-The second is driving the animation directly from the clock. In the animation from our [Example](#Example), the position in the animation is just the clock:
+There are two ways to use the time. The first is fixed ticks. Every time enough time passes, you do one "tick" of game logic, and everything in the game is counted in ticks. For example, in my [Plants Vs Zombies](https://github.com/thelowsunoverthemoon/Arcade.bat/blob/master/Scripts/PlantsVsZombies.bat), a tick happens when ```dt GTR 1```, so at most 50 a second, and a zombie moves one step every so many ticks. This is what you want for game logic, since collisions and timers stay consistent. The second is driving the animation directly from the clock. In the animation from our [Example](#Example), the position in the animation is just the clock:
 
 ```Batch
 SET /A "now=1!TIME:~-5,2!!TIME:~-2! %% 240"
