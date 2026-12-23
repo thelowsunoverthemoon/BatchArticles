@@ -636,6 +636,8 @@ PAUSE
 EXIT /B
 ```
 
+<img width="470" height="89" alt="image" src="https://github.com/user-attachments/assets/e876b770-1f19-4dfb-aa85-1eb00addaae9" />
+
 Furthermore, if you send a character again, every copy that's already on the screen changes too. So you can animate all your tiles at once, without drawing anything. For example, here's a row of coins, and I animate it by just updating the "B" character entry of the font we made.
 
 ```Batch
