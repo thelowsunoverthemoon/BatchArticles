@@ -550,20 +550,14 @@ The reason we assume disabled delayed expansion is because the Sixel format cont
 
 ### Custom Font
 
-You can change the whole font with the registry (see [Font](#font)), but the player needs to have it installed. Like Sixels however, this is for Terminal only. You can send it your own characters while the script is running, and nothing gets installed or saved. These are called soft fonts, or DRCS, and they were [added](https://github.com/microsoft/terminal/pull/10011) for [Terminal 1.17](https://devblogs.microsoft.com/commandline/windows-terminal-preview-1-17-release/).
-
-### Loading a Font
-
-There are two sequences. The first one is DECDLD, which stores the characters. The second one switches to them:
+You can change the whole font with the registry (see [Font](#font)), but the player needs to have it installed. Like Sixels however, this is for Terminal only. You can send it your own characters while the script is running, and nothing gets installed or saved. These are called soft fonts, or DRCS, and they were [added](https://github.com/microsoft/terminal/pull/10011) for [Terminal 1.17](https://devblogs.microsoft.com/commandline/windows-terminal-preview-1-17-release/). There are two sequences. The first one is DECDLD, which stores the characters. The second one switches to them:
 
 ```Batch
 ECHO %\e%P1;33;1;8;0;2;16;0{ @w{{ww{{w/BN~~~~NB/???BB???%\e%\
 ECHO Lives: %\e%( @%\e%[91mAAA%\e%[90mAA%\e%[0m%\e%(B
 ```
 
-This turns ```A``` into a heart, and prints three red ones and two gray ones. ```ESC( @``` (with a space) switches to your font, and ```ESC(B``` switches back to the normal one. You need to switch back, or the rest of your text gets drawn with your font too. Any character you didn't define shows up as a backwards question mark, except for the space, which is always just a space.
-
-As for all the numbers in the first line:
+This turns ```A``` into a heart, and prints three red ones and two gray ones. ```ESC( @``` (with a space) switches to your font, and ```ESC(B``` switches back to the normal one. You need to switch back, or the rest of your text gets drawn with your font too. Any character you didn't define shows up as a backwards question mark, except for the space, which is always just a space. As for all the numbers in the first line:
 
 | Part | Meaning |
 | ------------- | ------------- |
@@ -578,7 +572,7 @@ As for all the numbers in the first line:
 | ```{``` | This is what makes it DECDLD. With a ```q```, it would be a Sixel image. |
 | ``` @``` | The name of the font, a space and an ```@```. It's the same one you use to switch to it. |
 
-Then come the pixels, in the same format as Sixels. Each character is a column of 6 pixels. Add up the pixels that are on (1 for the top one, then 2, 4, 8, 16, and 32 for the bottom one), and take that many steps from ```?```. So ```?``` is an empty column, ```@``` is only the top pixel, and ```~``` is all six. After 8 columns, a ```/``` starts the next 6 rows. For more than one character, put a ```;``` between them, and they go to ```A```, ```B```, ```C``` and so on.
+The pixels come in the same format as Sixels. Each character is a column of 6 pixels. Add up the pixels that are on (1 for the top one, then 2, 4, 8, 16, and 32 for the bottom one), and take that many steps from ```?```. So ```?``` is an empty column, ```@``` is only the top pixel, and ```~``` is all six. After 8 columns, a ```/``` starts the next 6 rows. For more than one character, put a ```;``` between them, and they go to ```A```, ```B```, ```C``` and so on.
 
 If this is the same format as Sixels, why not just use Sixels? A Sixel is an image, and to draw it again you have to send all of it again. This is literally a font. Once it's loaded, a sprite is one or two characters long, so you don't hit the line limit, and everything that works on strings works on it. Eg colour it, cut a map with ```!map:~5,20!```, and swap tiles with ```!map:A=B!```. The downside is that each character only has one colour and one background, and you only get 94 of them. So Sixels are better for big colourful images, and custom characters are better for tiles and small sprites. You can go up to 16 by 32 pixels for each character.
 
