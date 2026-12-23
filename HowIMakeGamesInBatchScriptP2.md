@@ -13,6 +13,8 @@ This is the second part of my guide to making games in Batch Script ([part 1](ht
   * [Colours](#colours)
   * [Positioning](#positioning)
 * [Sixels](#sixels)
+  * [Sprites](#sprites)
+  * [Custom Font](#custom-font)
 * [Code Pages](#code-pages)
 * [Credits](#credits)
   
@@ -525,6 +527,8 @@ Use ```ESC[r``` to make the scrolling normal again.
 
 ## Sixels
 
+### Sprites
+
 Sixels are a new addition to Terminal only, not Conhost. I haven't used Sixels extensively, but there are a lot of [cool effects you can do](https://github.com/microsoft/terminal/pull/17421#issuecomment-2177165191). However, I have used it for actual "sprites" in [Momodora: Lunar Glow](https://github.com/thelowsunoverthemoon/MomodoraLunarGlow). I would say the biggest issue is that you reach the line limit quickly since Sixel sprites are quite long. Hence, why in that game I chose to combine both normal characters and sprites.
 
 <img src="img/momo.gif" >
@@ -543,6 +547,129 @@ GOTO :EOF
 ```
 
 The reason we assume disabled delayed expansion is because the Sixel format contains many special characters like ```!``` or ```^```. During delayed expansion, the parsing of these characters gets quite complicated, and since this step is done during the initialization process, it's easier to read the sprites without delayed expansion. Hence, why we use ```CALL SET```. The reason I use a ```FOR``` loop is because chafa outputs another line with a single erase cursor sequence, so I want to break out of the loop in the first line. I'm sure there's a configuration for that in chafa, but I couldn't find it. Tangentially, a ```FOR /L``` loop technically "doesn't" break out of the loop because the loop is expanded all the way first. So if you ever run into that situation, see some of the ideas [here](https://stackoverflow.com/questions/6728798/exiting-out-of-a-for-loop-in-a-batch-file).
+
+### Custom Font
+
+You can change the whole font with the registry (see [Font](#font)), but the player needs to have it installed. Like Sixels however, this is for Terminal only. You can send it your own characters while the script is running, and nothing gets installed or saved. These are called soft fonts, or DRCS, and they were [added](https://github.com/microsoft/terminal/pull/10011) for [Terminal 1.17](https://devblogs.microsoft.com/commandline/windows-terminal-preview-1-17-release/).
+
+### Loading a Font
+
+There are two sequences. The first one is DECDLD, which stores the characters. The second one switches to them:
+
+```Batch
+ECHO %\e%P1;33;1;8;0;2;16;0{ @w{{ww{{w/BN~~~~NB/???BB???%\e%\
+ECHO Lives: %\e%( @%\e%[91mAAA%\e%[90mAA%\e%[0m%\e%(B
+```
+
+This turns ```A``` into a heart, and prints three red ones and two gray ones. ```ESC( @``` (with a space) switches to your font, and ```ESC(B``` switches back to the normal one. You need to switch back, or the rest of your text gets drawn with your font too. Any character you didn't define shows up as a backwards question mark, except for the space, which is always just a space.
+
+As for all the numbers in the first line:
+
+| Part | Meaning |
+| ------------- | ------------- |
+| ```1``` | The font number. Terminal only has one font. |
+| ```33``` | The first character to replace, counting from ```!``` as 1. So 33 is ```A```, 34 is ```B```, etc. |
+| ```1``` | Only replace the characters you send. With ```0```, all the others get erased first. |
+| ```8``` | Width in pixels. |
+| ```0``` | The screen size the font is for (this is a normal 80 column one). |
+| ```2``` | The shape fills the whole cell, so tiles touch each other. |
+| ```16``` | Height in pixels. |
+| ```0``` | The font has 94 characters, ```!``` to ```~```. |
+| ```{``` | This is what makes it DECDLD. With a ```q```, it would be a Sixel image. |
+| ``` @``` | The name of the font, a space and an ```@```. It's the same one you use to switch to it. |
+
+Then come the pixels, in the same format as Sixels. Each character is a column of 6 pixels. Add up the pixels that are on (1 for the top one, then 2, 4, 8, 16, and 32 for the bottom one), and take that many steps from ```?```. So ```?``` is an empty column, ```@``` is only the top pixel, and ```~``` is all six. After 8 columns, a ```/``` starts the next 6 rows. For more than one character, put a ```;``` between them, and they go to ```A```, ```B```, ```C``` and so on.
+
+If this is the same format as Sixels, why not just use Sixels? A Sixel is an image, and to draw it again you have to send all of it again. This is literally a font. Once it's loaded, a sprite is one or two characters long, so you don't hit the line limit, and everything that works on strings works on it. Eg colour it, cut a map with ```!map:~5,20!```, and swap tiles with ```!map:A=B!```. The downside is that each character only has one colour and one background, and you only get 94 of them. So Sixels are better for big colourful images, and custom characters are better for tiles and small sprites. You can go up to 16 by 32 pixels for each character.
+
+Here, we create a font with Pacman ghost sprites, made up of 2 characters:
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%E"
+)
+SET "sixel=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+
+SET "rows="
+FOR %%R in (
+    ................
+    .....######.....
+    ...##########...
+    ..############..
+    ..############..
+    .###..####..###.
+    .##....##....##.
+    .##..#.##..#.##.
+    .##..#.##..#.##.
+    .###..####..###.
+    .##############.
+    .##############.
+    .##############.
+    .##############.
+    .###.##..##.###.
+    ..#...#..#...#..
+) DO (
+    SET "rows=!rows!%%R"
+)
+
+SET "shape="
+FOR %%H in (0 8) DO (
+    FOR %%B in (0 6 12) DO (
+        FOR /L %%X in (0, 1, 7) DO (
+            SET "value=0"
+            FOR /L %%Y in (0, 1, 5) DO (
+                SET /A "at=(%%B + %%Y) * 16 + %%H + %%X"
+                FOR %%A in (!at!) DO (
+                    IF "!rows:~%%A,1!" == "#" (
+                        SET /A "value+=1 << %%Y"
+                    )
+                )
+            )
+            FOR %%V in (!value!) DO (
+                SET "shape=!shape!!sixel:~%%V,1!"
+            )
+        )
+        SET "shape=!shape!/"
+    )
+    SET "shape=!shape:~0,-1!;"
+)
+
+ECHO %\e%P1;33;1;8;0;2;16;0{ @!shape:~0,-1!%\e%\%\e%( @
+ECHO %\e%[91mAB %\e%[96mAB %\e%[95mAB %\e%[93mAB%\e%[0m%\e%(B
+PAUSE
+EXIT /B
+```
+
+Furthermore, if you send a character again, every copy that's already on the screen changes too. So you can animate all your tiles at once, without drawing anything. For example, here's a row of coins, and I animate it by just updating the "B" character entry of the font we made.
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%E"
+)
+SET "coin0=ow[kk[wo/~~_^^n~~/?@BBBB@?"
+SET "coin1=??wKKw??/??~?N~??/??@BB@??"
+SET "coin2=???{{???/???~~???/???BB???"
+SET "coin3=!coin1!"
+
+<NUL SET /P "=%\e%[?25l%\e%[2J%\e%[H%\e%P1;33;1;8;0;2;16;0{ @!coin0!%\e%\%\e%( @%\e%[93mBBBBBBBB"
+
+FOR /L %%# in () DO (
+    SET /A "now=1!TIME:~-5,2!!TIME:~-2!, passed=(now - last + 6000) %% 6000"
+    IF !passed! GEQ 12 (
+        SET /A "last=now, frame=(frame + 1) %% 4"
+        SET "water=!water:~1,7!!water:~0,1!/!water:~10,7!!water:~9,1!/!water:~19,7!!water:~18,1!"
+        FOR %%F in (!frame!) DO (
+            <NUL SET /P "=%\e%P1;34;1;8;0;2;16;0{ @!coin%%F!%\e%\"
+        )
+    )
+)
+```
+
+<img src="img/coins.gif" >
 
 ## Code Pages
 
