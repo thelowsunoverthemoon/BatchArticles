@@ -20,7 +20,8 @@ ECHO %bel%
 Tangentially, the beep has an interesting history. The ```Beep``` function in the Windows API used to use the speaker on the motherboard. Since a lot of PCs stopped having one, support was dropped in Windows Vista and XP 64 bit, and then in Windows 7, Beep was rewritten to play through the normal sound card instead. It's also the annoying beep ```CHOICE``` makes when you press a key that isn't in the list. 
 
 ### Simple Sounds
-The only command in Batch is ```WMPLAYER``` and that opens the entire UI. So for an audio system for a game, you need to leave pure Batch. There are many ways to do this: you can use basically any language, such as Powershell, VBScript, etc. A common method you see online is to write to an external ```.vbs``` file then ```CSCRIPT``` it which is extremely ugly, and makes a temporary file. Furthermore, and this is a general tip, they typically also do 1 redirection a line, when you can use parenthesis to capture the entire ```stdout```.
+
+The only command in Batch that plays a music file is ```WMPLAYER``` and that opens the entire UI. So for an audio system for a game, you need to leave pure Batch. There are many ways to do this: you can use basically any language, such as Powershell, VBScript, etc. A common method you see online is to write to an external ```.vbs``` file then ```CSCRIPT``` it which is extremely ugly, and makes a temporary file. Furthermore, and this is a general tip, they typically also do 1 redirection a line, when you can use parenthesis to capture the entire ```stdout```.
 
 ```Batch
 (
@@ -66,9 +67,19 @@ EXIT /B
 </package>
 ```
 
-To explain the weird "Begin" lines which are essential for the method, for ```CMD```, the first line ```<!-- : Begin batch script``` is a redirection from a file called ```!--``` followed by the command ```:```. A command that starts with ```:``` is treated like a label, so the line does nothing, and the redirection never even happens (there's no file called ```!--```, but there's no error either). For Windows Script Host, ```<!--``` starts an XML comment, which ends at the ```--->```, so the whole Batch part is a comment.
+To explain the weird "Begin" lines which are essential for the method, for ```CMD```, the first line ```<!-- : Begin batch script``` is a redirection from a file called ```!--``` followed by the command ```:```. A command that starts with ```:``` is treated like a label, so the line does nothing, and the redirection never even happens because this is following the alternate syntax for redirection, eg:
 
-Something to keep in mind is that this depends on Windows Media Player being installed. It is on normal Windows 10 and 11 installs, but not on the "N" editions of Windows (the ones sold in Europe without media features) unless the Media Feature Pack is installed. 
+```Batch
+ECHO Hi>hello.txt
+```
+
+Is the same as
+
+```Batch
+>hello.txt ECHO Hi
+```
+
+For Windows Script Host, ```<!--``` starts an XML comment, which ends at the ```--->```, so the whole Batch part is a comment. Something to keep in mind is that this depends on Windows Media Player being installed. It is on normal Windows 10 and 11 installs, but not on the "N" editions of Windows (the ones sold in Europe without media features) unless the Media Feature Pack is installed. 
 
 ### Many Sounds
 
@@ -144,6 +155,37 @@ FOR /L %%# in () DO (
 
 Here we just create 4 player objects and use them as like a "pool" to run sounds, but that means that you can only have 4 sounds at once. You can obviously up this number.
 
+### Sound Sequences
+
+A neat Terminal only feature (again) is sound sequences called DECPS. They are in the form:
+
+```
+ESC[volume;length;note,~
+```
+
+The volume is from 0 to 7, the length is in 1/32 seconds, and note 1 is C5, 2 is C#5, and so on up to 25, which is C7. The interesting part is that Terminal waits until the note is over before it shows anything that you print after it. For example, if you had one string with a note sequence and some text, if you printed it, it would play the whole sequence first then print the text. This could potentially have interesting applications for example, in animations that animate themselves if we were to put them in a separate thread. As a small example of these sequences / behaviour, see the following:
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%E"
+)
+
+SET "volume=3"
+SET "x=1"
+SET "song="
+FOR %%N in (1 5 8 13 8 13 17 20 25 20 17 13) DO (
+    SET /A "x+=1"
+    SET "song=!song!%\e%[2J%\e%[5;1H^|%\e%[5;!x!Ho%\e%[5;14H^|%\e%[%volume%;6;%%N,~"
+)
+ECHO %\e%[?25l!song!%\e%[?25h
+PAUSE
+EXIT /B
+```
+
+We create one sequence with a nice C arpeggio and each note moves a character to the left, like a progress bar.
+
 ## Framerate
 
 ### Classic Ticks
@@ -154,7 +196,7 @@ Typically our game runs in an infinite ```FOR /L``` loop. So we need some way to
 SET "framerate=FOR /L %%J in (1,500,1000000) DO REM"
 ```
 
-The problem is that it's arbitrary based on your PC speed. The better way is to not wait at all, and instead check the clock every loop, and only do a frame when enough time has passed. This is what I use in most of my games, based on code by einstein1969:
+The problem is that it's arbitrary based on your PC speed. The better way is to just check the clock via ```TIME``` every loop, and only do a frame when enough time has passed. This is what I use in most of my games. Credits to Dostips user einstein1969 for the code:
 
 ```Batch
 FOR /F "tokens=1-4 delims=:.," %%A in ("!TIME: =0!") DO SET /A "t1=(((1%%A*60)+1%%B)*60+1%%C)*100+1%%D-36610100"
@@ -193,11 +235,11 @@ Now ```dt``` is how many hundredths of a second passed since the last frame, and
 SET /A "dt=(t2 - t1 + 8640000) %% 8640000"
 ```
 
-```%TIME%``` only updates every hundredth of a second, so that's the most precision you can get. Also, if your game feels sluggish with key repeat, ```MODE CON rate=31 delay=0``` sets the keyboard repeat rate to the fastest and the delay to the shortest, which makes movement with held keys feel much smoother (but it changes it for the whole user).
+```%TIME%``` only updates every hundredth of a second, so that's the most precision you can get. Also, if your game feels sluggish with key repeat, ```MODE CON rate=31 delay=0``` sets the keyboard repeat rate to the fastest and the delay to the shortest, which makes movement with held keys feel much smoother.
 
 ### Shorter Ticks
 
-Doing the full equation every loop is a ```FOR /F``` and a long ```SET /A```. If your frames are never more than a minute apart (and for a game, they probably aren't), you only need the seconds/hundredths:
+Doing the full equation every loop is a ```FOR /F``` and a big ```SET /A```. If your frames are never more than a minute apart (and for a game, they probably aren't), you only need the seconds/hundredths:
 
 ```Batch
 SET /A "last=1!TIME:~-5,2!!TIME:~-2!"
