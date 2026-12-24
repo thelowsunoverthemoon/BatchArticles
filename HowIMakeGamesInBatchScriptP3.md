@@ -13,7 +13,7 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
  * [Framerate](#framerate)
      * [Classic Ticks](#classic-ticks)
      * [Shorter Ticks](#shorter-ticks)
-     * [Ticks vs. Clock](#ticks-vs.-clock)
+     * [Ticks vs. Clock](#ticks-vs-clock)
 ## Music
 
 ### Beeps
