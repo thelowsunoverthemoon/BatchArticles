@@ -173,7 +173,7 @@ A neat Terminal only feature (again) is sound sequences called DECPS. They are i
 ESC[volume;length;note,~
 ```
 
-The volume is from 0 to 7, the length is in 1/32 seconds, and note 1 is C5, 2 is C#5, and so on up to 25, which is C7. The interesting part is that Terminal waits until the note is over before it shows anything that you print after it. For example, if you had one string with a note sequence and some text, if you printed it, it would play the whole sequence first then print the text. This could potentially have interesting applications for example, in animations that animate themselves if we were to put them in a separate thread. As a small example of these sequences / behaviour, see the following:
+The volume is from 0 to 7, the length is in 1/32 seconds, and note 1 is C5, 2 is C#5, and so on up to 25, which is C7. The interesting part is that Terminal waits until the note is over before it shows anything that you print after it. For example, if you had one string with a note sequence and some text, if you printed it, it would play the whole sequence first then print the text. While this could potentially have interesting applications for example, in animations that animate themselves, the sequence stops the whole Terminal from printing even on separate threads. As a small example of these sequences / behaviour, see the following:
 
 ```Batch
 @ECHO OFF
