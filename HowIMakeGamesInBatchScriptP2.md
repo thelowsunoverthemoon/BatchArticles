@@ -490,7 +490,56 @@ for /l %%. in (infinite) do (
 
 <img src="img/screen_table.gif" >
 
-This is an awesome script that shows off many of the unique aspects of Batch Script such as macros and the use of code generation, since everything is text. It also uses the ```FORFILES``` method of generating the escape character. This is an all purpose method to generate any character by hex - see [this thread](https://www.dostips.com/forum/viewtopic.php?t=3857).
+This is an awesome script that shows off many of the unique aspects of Batch Script such as macros and the use of code generation, since everything is text. It also uses the ```FORFILES``` method of generating the escape character. This is an all purpose method to generate any character by hex - see [this thread](https://www.dostips.com/forum/viewtopic.php?t=3857). Another reason why this technique is great is because it doesn't output any characters (so it doesn't move the cursor) so commands like ```SET /P``` still work. For example, see below:
+
+```
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
+    SET "\e=%%E"
+)
+IF "%~1" == "ANIMATE" (
+    GOTO :ANIMATE
+)
+
+>"%TEMP%\%~n0.running%" ECHO 1
+START /B "" CMD /D /C ""%~f0" ANIMATE"
+
+CLS
+ECHO(
+FOR /L %%Y in (0, 1, 7) DO (
+    SET "line="
+    FOR /L %%X in (0, 1, 23) DO (
+        SET /A "colour=100 + (%%X + %%Y * 2) %% 6"
+        SET "line=!line!%\e%[!colour!m  "
+    )
+    ECHO   !line!%\e%[0m
+)
+SET /P "name=Type Stuff^! "
+DEL /F /Q "%TEMP%\%~n0.running"
+EXIT /B
+
+:ANIMATE
+SET "shades=40 68 90 B8 90 68 "
+FOR /L %%# in () DO (
+    IF not exist "%TEMP%\%~n0.running" (
+        EXIT
+    )
+    SET "shades=!shades:~3!!shades:~0,3!"
+    SET "palette="
+    SET "index=8"
+    FOR %%S in (!shades!) DO (
+        SET "palette=!palette!%\e%]4;!index!;rgb:00/%%S/ff%\e%\"
+        SET /A "index+=1"
+    )
+    <NUL SET /P "=!palette!"
+    PATHPING 127.0.0.1 -n -q 1 -p 50 >NUL
+)
+```
+
+This is a simple script that just starts a separate threads that animates the water through palette shifting. If we were to just use normal colour sequences + characters, it would make your ```SET /P``` input go all over the place, and we would need to redraw a sprite everytime. With this, all we need to do is use one escape sequence without any cursor positioning.
+
+<img src="img/water.gif" >
 
 ### Positioning
 
