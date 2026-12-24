@@ -492,7 +492,7 @@ for /l %%. in (infinite) do (
 
 This is an awesome script that shows off many of the unique aspects of Batch Script such as macros and the use of code generation, since everything is text. It also uses the ```FORFILES``` method of generating the escape character. This is an all purpose method to generate any character by hex - see [this thread](https://www.dostips.com/forum/viewtopic.php?t=3857). Another reason why this technique is great is because it doesn't output any characters (so it doesn't move the cursor) so commands like ```SET /P``` still work. For example, see below:
 
-```
+```Batch
 @ECHO OFF
 SETLOCAL ENABLEDELAYEDEXPANSION
 FOR /F %%E in ('ECHO PROMPT $E^| CMD') DO (
