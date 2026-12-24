@@ -7,7 +7,6 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * [How I make games in Batch Script: Multithreading](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md)
 * [How I make games in Batch Script: Graphics](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)
 * [How I make games in Batch Script: Everything Else](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP3.md)
-* [How I make games in Batch Script: Networking](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP4.md)
 * [Intro to Delayed Expansion](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/IntroToDelayedExpansion.md)
 * [Iterators in Batch](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/Iterators.md)
 * [Fun with Batch Script](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/FunWithBatchScript.md)
