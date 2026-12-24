@@ -4,6 +4,16 @@
 
 This is the 3rd part of my guide to making games in Batch Script ([part1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md), [part2](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)) and covers everything else. Basically just the miscellaneous things that couldn't fit into a topic, and aren't that important; it's more like a bunch of tips and tricks. I was going to make this the final one, but I realize I want to do one last part for Networking.
 
+## Table of Contents
+* [Music](#music)
+    * [Beeps](#beeps)
+    * [Simple Sounds](#simple-sounds)
+    * [Many Sounds](#many-sounds)
+    * [Sound Sequences](#sound-sequences)
+ * [Framerate](#framerate)
+     * [Classic Ticks](#classic-ticks)
+     * [Shorter Ticks](#shorter-ticks)
+     * [Ticks vs. Clock](#ticks-vs.-clock)
 ## Music
 
 ### Beeps
@@ -153,7 +163,7 @@ FOR /L %%# in () DO (
 </package>
 ```
 
-Here we just create 4 player objects and use them as like a "pool" to run sounds, but that means that you can only have 4 sounds at once. You can obviously up this number.
+Here we just create 4 player objects and use them as like a "pool" to run sounds, but that means that you can only have 4 sounds at once. You can obviously up this number. For a more advanced version of many sounds (eg allowing audio effects like decrescendo), please see [parsnip](https://github.com/thelowsunoverthemoon/parsnip), my lightweight audio library in Batch Script. It has a easy macro interface and uses alternate data streams to communicate. Unfortunately it's VBScript which is being deprecated but now with AI it would be really easy to port to JScript.
 
 ### Sound Sequences
 
