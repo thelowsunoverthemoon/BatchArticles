@@ -488,7 +488,17 @@ Note that variables like ```PATH```, ```TEMP```, ```COMSPEC``` etc are sometimes
     )
 )
 ```
-* If you were really tryhard, you could keep the variables you use most near the top of the Environment (eg. ```!aaa!``` will be retrieved faster than ```zzz```) but this hurts readability so I would not recommend this unless you really want to squeeze performance
+* If you were really tryhard, you could rename the variables you use most to be near the top of the Environment (eg. ```!aaa!``` will be retrieved faster than ```!zzz!```) but this hurts readability so I would not recommend this unless you really want to squeeze performance. This is ideal for like simulations where variables like ```a``` or ```b``` are more commonly seen.
+
+* If you find yourself looking up a variable a lot, just put it in a ```FOR``` variable. The reason is that ```%%X``` is replaced before the commands run so it's only looked up once, similar to the ```%%``` variables
+
+```Batch
+FOR /F "tokens=1-2" %%X in ("!zombie.%%G.x! !zombie.%%G.y!") DO (
+    // use %%X and %%Y everywhere instead of !zombie.%%G.x!
+)
+```
+
+For more in depth discussion on this topic, see this [thread](https://www.dostips.com/forum/viewtopic.php?t=2597).
 
 ### CALL vs. GOTO
 goto searches from top fo page
