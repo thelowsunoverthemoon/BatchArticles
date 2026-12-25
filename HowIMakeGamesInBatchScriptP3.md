@@ -24,6 +24,11 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
      * [Branchless Programming](#branchless-programming)
      * [FOR /F](#for-f)
      * [External vs. Internal Commands](#external-vs-internal-commands)
+  * [Approximations](#approximations)
+     * [Fixed Point](#fixed-point)
+     * [Trigonometry](#trigonometry)
+  * [All Together](#all-together)
+  * [Credits](#credits)
        
 ## Music
 
