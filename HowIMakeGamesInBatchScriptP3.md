@@ -18,6 +18,7 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
      * [One to One](#one-to-one)
      * [One to Many](#one-to-many)
      * [Many to Many](#many-to-many)
+ * [Micro Optimization](#micro-optimization)
        
 ## Music
 
@@ -459,11 +460,13 @@ Though in practice this doesn't save much, but just something to note. What has 
 * Clear everything you don't need at the start. For example, in my [platformer](https://github.com/thelowsunoverthemoon/MomodoraLunarGlow/blob/main/game.bat), I clear everything I don't need.
  
 ```Batch
-FOR /F "delims==" %%V in ('SET') DO (
-    IF not "%%V" == "\e" (
-        SET "%%V="
+SET "save=Path ComSpec TEMP SystemRoot SystemDrive save"
+FOR /F "tokens=1 delims==" %%A in ('SET') DO (
+    IF "%save%" == "!save:%%A=!" (
+        SET "%%A="
     )
 )
+SET "save="
 ```
 
 Note that variables like ```PATH```, ```TEMP```, ```COMSPEC``` etc are sometimes used by various commands, sometimes in nonintuitive ways, which is why I kept them since my script's commands used them. However if you were really optimizing, you could do all those commands first, and then right before the game / simulation loop, clear everything but the ```\e``` for example
