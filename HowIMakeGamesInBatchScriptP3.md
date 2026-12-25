@@ -284,7 +284,7 @@ So the animation loops every 2.4 seconds no matter how many frames you get. A sl
 
 Batch has no objects or arrays, so hitboxes are really just comparing numbers and strings. How you do it depends on how many things are checking against how many things.
 
-### One on One
+### One to One
 
 The simplest one is when things take up one cell. Just compare the positions as a string:
 
@@ -426,12 +426,66 @@ FOR %%M in ("3=0" "5=2" "7=4" "9=6") DO (
 
 Here the order doesn't matter, since the results are all even and we only search for odd digits. But if a result can also be searched for later on, you have to be careful, or cells get changed twice. Also, to get the shots back out of ```t```, you now have to remove all of the even digits, not just the 2s. However, it's pretty obvious the weaknesses here. There's no seperate data for the projectiles / enemies so it's hard to do special cases (eg X enemy takes more damage from Y). Also everything is on a grid so it's "computed" like a grid. For example, a sprite three cells wide is three separate digits, so a hit only removes one of them. And supporting multiple enemies in the same spot also requires more logic. So, this is best for lots of simple things on a grid, like Space Invaders because the cost is the same for 1 enemy or 50. But if you're doing Plants Vs Zombies, storing each enemy separately is better.
 
-## Optimization Tips
+## Micro Optimization
 
-### Environment Size
-Explain windows internals eg rtluserprocessparams, types, how it interprets, etc.
+Batch Script is a highly abstracted language, so it's quite hard to guess what's slow and what's now. In fact there are many times when even though something "looks" cleaner and uses less commands and logic, it's actually slower. However, here are some general tips about micro optimizing Batch. But, keep in mind, when in doubt, just time things, since a particular method may not follow these general tricks but still be faster because of the algorithm. I call these micro optimization because of many of these things can be tacked on (eg clearing environment), and have less of an effect than an optimal algorithm.
 
-### Variable Naming / Caching
+### Environment
+
+All variables in Batch are environment variables. Every Windows process has a structure called the [PEB](https://www.geoffchappell.com/studies/windows/km/ntoskrnl/inc/api/pebteb/peb/index.htm), which points to an [RTL_USER_PROCESS_PARAMETERS](https://www.geoffchappell.com/studies/windows/km/ntoskrnl/inc/api/pebteb/rtl_user_process_parameters.htm) structure, which holds things like the command line (for an interesting use of this, see my ```CMD``` extension [radish](https://github.com/thelowsunoverthemoon/radish)), the current directory, and ```Environment```, which a pointer to one big block of text. The block looks like this, in UTF-16:
+
+```
+=C:=C:\Games\0ComSpec=C:\Windows\system32\cmd.exe\0PATH=...\0frame=12\0player.x=5\0\0
+```
+
+Every variable is one ```name=value``` string ending in a null character, and the whole block ends with an extra null. Everything is text, so for example every time ```SET /A``` uses a variable, it finds the text, turns it into a number, does the math, and turns the result back into text to store it. This is why it's faster to do string comparisons such as:
+
+```Batch
+IF "1" == "2" (
+
+)
+```
+
+Rather than 
+
+```Batch
+IF 1 EQU 2 (
+
+)
+```
+
+Though in practice this doesn't save much, but just something to note. What has a larger effect on performance is the way it's structured and read. ```CMD``` uses the normal Windows functions to read and write these (```GetEnvironmentVariableW``` and ```SetEnvironmentVariableW```). The block is kept in alphabetical order (you can see it in the order ```SET``` lists them), and finding a variable means walking through the block from the start until you reach the name. And since it's one continuous block, changing the length of a variable means moving everything after it. So the more variables (and the longer they are), the slower everything is. So what can you do about it?
+
+* Clear everything you don't need at the start. For example, in my [platformer](https://github.com/thelowsunoverthemoon/MomodoraLunarGlow/blob/main/game.bat), I clear everything I don't need.
+ 
+```Batch
+FOR /F "delims==" %%V in ('SET') DO (
+    IF not "%%V" == "\e" (
+        SET "%%V="
+    )
+)
+```
+
+Note that variables like ```PATH```, ```TEMP```, ```COMSPEC``` etc are sometimes used by various commands, sometimes in nonintuitive ways, which is why I kept them since my script's commands used them. However if you were really optimizing, you could do all those commands first, and then right before the game / simulation loop, clear everything but the ```\e``` for example
+
+
+* Clear the variables of things that are gone.
+* Don't store a lot of big strings, since every ```SET``` had to deal with all the variables before it.
+* Variables that don't exist goes through the whole environment before giving up (though an empty one like ```!!``` is fine)
+* Empty constant variables inside the game loop's block. Variables in ```%%``` are expanded when the block is read, so you for example you can empty macros as the first thing in the block:
+
+```Batch
+(
+    FOR %%V in (turn edges near far) DO (
+        SET "%%V="
+    )
+    FOR /L %%# in () DO (
+        SET /A "now=...%turn%"
+        // still works, %turn% was expanded when the block was read
+    )
+)
+```
+* If you were really tryhard, you could keep the variables you use most near the top of the Environment (eg. ```!aaa!``` will be retrieved faster than ```zzz```) but this hurts readability so I would not recommend this unless you really want to squeeze performance
 
 ### CALL vs. GOTO
 goto searches from top fo page
