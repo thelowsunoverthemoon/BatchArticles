@@ -14,6 +14,11 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
      * [Classic Ticks](#classic-ticks)
      * [Shorter Ticks](#shorter-ticks)
      * [Ticks vs. Clock](#ticks-vs-clock)
+ * [Hitboxes](#hitboxes)
+     * [One to One](#one-to-one)
+     * [One to Many](#one-to-many)
+     * [Many to Many](#many-to-many)
+       
 ## Music
 
 ### Beeps
