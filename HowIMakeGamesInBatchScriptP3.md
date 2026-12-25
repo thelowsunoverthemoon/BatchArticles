@@ -19,6 +19,11 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
      * [One to Many](#one-to-many)
      * [Many to Many](#many-to-many)
  * [Micro Optimization](#micro-optimization)
+     * [Environment](#environment)
+     * [CALL vs. GOTO](#call-vs-goto)
+     * [Branchless Programming](#branchless-programming)
+     * [FOR /F](#for-f)
+     * [External vs. Internal Commands](#external-vs-internal-commands)
        
 ## Music
 
