@@ -319,6 +319,108 @@ IF defined wall.!y!.!x! (
 
 But if you have many walls it might not be worth it to do it this way even if it's easier to manipulate, see [Environment Size](#environment-size). This is more for like if there's a special gem in each level, or something similar.
 
+### Many to Many
+
+Now how about the many to many case? If you don't care who gets hit, and just want to detect that it "got" hit, you could do a simple ```FOR``` loop like above for each, and do the "One to Many" method above. So, that's a ```FOR``` loop and an ```IF```, which is pretty simple. But how about if you want know who gets hit? For example, maybe a specific projectile does double damage to zombies. The naïve way is to just do an ```n^2``` algorithm, eg a double ```FOR``` loop. But this does not scale well at all, for example, if it was a space shooter with lots of projectiles. In my [Plants vs. Zombies](https://github.com/thelowsunoverthemoon/Arcade.bat) game, here's how I did it. Each tick, every zombie adds its cells to one string, with its id:
+
+```Batch
+FOR %%G in (!zombies!) DO (
+    // move the zombie
+    SET "zombie.hit=!zombie.hit!+%%G*[!zombie.%%G.y!;!zombie.%%G.x!]+%%G*[!zombie.%%G.y!;!zombie.ext.x!]"
+)
+```
+
+So with zombie 3 at row 8, columns 40 and 41, and zombie 7 at row 12, the string looks like this:
+
+```
+0+3*[8;40]+3*[8;41]+7*[12;20]+7*[12;21]
+```
+
+Then for each projectile:
+
+```Batch
+FOR %%R in (!proj!) DO (
+    // %%1 is the projectile's row, %%X its column
+    IF not "!zombie.hit!" == "!zombie.hit:[%%1;%%X]=!" (
+        SET /A hit=!zombie.hit:[%%1;%%X]=1,!
+        // zombie !hit! got hit
+    )
+)
+```
+
+The ```IF``` is the same check as in [One to Many](#one-to-many). But, in ```SET /A```, anything that isn't a number or an operator is treated as a variable name, even something like ```[8;40]```, and a variable that doesn't exist is just 0. So every zombie in the string is ```id*0```, which adds nothing. But the cell that got hit gets replaced with ```1,```:
+
+```
+SET /A hit=0+3*1,+3*[8;41]+7*[12;20]+7*[12;21]
+```
+
+So ```hit``` is ```3*1```, which is the id. The comma ends the expression, so the rest is calculated separately and doesn't affect ```hit```. Finally, at the end of the tick, ```SET /A "zombie.hit=0"``` resets the string to ```0```, which is why it starts with ```0+```. Now we can actually improve this method, because there are some weaknesses the way I implemented it: Every ```[y;x]``` in the string is a variable lookup, and as you'll see in [Environment Size](#environment-size), a lookup is a walk through the variables. So the more zombies, the slower each hit gets. Also, of the hit cell was the last one in the string, it ends in ```1,``` with nothing after it, and ```SET /A``` prints ```Missing operand.``` to ```stderr```. This is an easy fix as we can just append a ```0``` at the end. However, there's a better method:
+
+```Batch
+SET "zombie.hit=- "
+FOR %%G in (!zombies!) DO (
+    // move the zombie
+    SET "zombie.hit=!zombie.hit![!zombie.%%G.y!;!zombie.%%G.x!]%%G [!zombie.%%G.y!;!zombie.ext.x!]%%G "
+)
+```
+
+Now the id goes after the cell, and the string starts with ```- ```:
+
+```
+- [8;40]3 [8;41]3 [12;20]7 [12;21]7 
+```
+
+And for each projectile:
+
+```Batch
+FOR /F %%H in ("!zombie.hit:*[%%1;%%X]=!") DO (
+    IF "%%H" == "-" (
+        // missed, keep flying
+    ) else (
+        // zombie %%H got hit
+    )
+)
+```
+
+We can use a little known feature in string substitution: ```:*``` in a substitution means "everything up to and including the first match". So on a hit, ```!zombie.hit:*[8;40]=!``` cuts off everything up to the cell, and the string now starts with the id:
+
+```
+3 [8;41]3 [12;20]7 [12;21]7 
+```
+
+```FOR /F``` takes the first word, which is ```3```. But, on a miss, nothing gets cut, so the first word is ```-```.  Now if you have a LOT of SIMPLE things (like a bullet hell game), you can use this below method. In this case, you can stop storing things one by one, and store each row of the screen as a string of digits instead, eg 0 for empty, 1 for a shot and 2 for an enemy:
+
+```Batch
+SET "shots=010010000"
+SET "enemies=002000200"
+```
+
+This is fundamentally different from how the previous methods did it, since they stored each shot with an x, y, etc. But in this method, the position of each digit in the string is the X coordinate, so 010010000 means there is a shot at column 1 and at column 4. For the Y coordinate, you just have one string for each row. Now if you add the two as numbers, every cell gets added at the same time. It's a lot less weird than the other methods since it's just basic math. So, a cell with both a shot and an enemy becomes 3 (this assumes enemies die in 1 hit):
+
+```Batch
+SET "shots=0!shots:~0,8!"
+SET /A "t=1!shots! + 1!enemies! - 1000000000"
+SET "t=!t:~1!"
+IF not "!t:3=!" == "!t!" (
+    // something got hit
+    SET "t=!t:3=0!"
+    SET "shots=!t:2=0!"
+    SET "enemies=!t:1=0!"
+)
+```
+
+The first line moves every shot one cell to the right, by adding a 0 at the start and cutting off the last cell. The ```1``` in front of both numbers is there because ```SET /A``` reads a number starting with ```0``` as octal, and because it keeps the zeros at the start of the result. We then subtract the extra one, and cut off the other with ```:~1```. For the example, that's ```001001000 + 002000200 = 003001200```.
+
+After that, it's the same substitution check as in [One to Many](#one-to-many). Since a substitution changes every match in the string, ```!t:3=0!``` removes every shot and enemy that hit each other at once. You can even give the enemies health. If an enemy is an even digit (```2```, ```4```, ```6``` or ```8```), then an odd digit from 3 up means it got hit, and this takes off one health from each of them and removes the shots:
+
+```Batch
+FOR %%M in ("3=0" "5=2" "7=4" "9=6") DO (
+    SET "t=!t:%%~M!"
+)
+```
+
+Here the order doesn't matter, since the results are all even and we only search for odd digits. But if a result can also be searched for later on, you have to be careful, or cells get changed twice. Also, to get the shots back out of ```t```, you now have to remove all of the even digits, not just the 2s. However, it's pretty obvious the weaknesses here. There's no seperate data for the projectiles / enemies so it's hard to do special cases (eg X enemy takes more damage from Y). Also everything is on a grid so it's "computed" like a grid. For example, a sprite three cells wide is three separate digits, so a hit only removes one of them. And supporting multiple enemies in the same spot also requires more logic. So, this is best for lots of simple things on a grid, like Space Invaders because the cost is the same for 1 enemy or 50. But if you're doing Plants Vs Zombies, storing each enemy separately is better.
+
 ## Optimization Tips
 
 ### Environment Size
