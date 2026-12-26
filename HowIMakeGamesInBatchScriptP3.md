@@ -587,7 +587,7 @@ So what can you do about it?
 
 * Try not to use external commands in a game loop. You can see in my games it's usually just ```IF```, ```SET```, ```ECHO```, and ```FOR```.
 
-* Side note: ```REM``` is special since it's handled when the line is parsed, so when it's time to run it, there's almost nothing left to do. For that to work, ```CMD``` has to see that it's a ```REM``` while it's parsing. If the name is in a ```FOR``` variable or a ```!variable!```, it isn't filled in yet so it's parsed now as a normal command, so it costs as much as one. For all the other commands, using a variable for the name makes no difference, since they were never special to begin with.
+* Side note: ```REM``` is special since it's handled when the line is parsed, so when it's time to run it, there's almost nothing left to do. For that to work, ```CMD``` has to see that it's a ```REM``` while it's parsing. If the name is in a ```FOR``` variable or a ```!variable!```, it isn't filled in yet so it's parsed now as a normal command, so you can in the table the cost is now the same as ```ECHO``` and ```BREAK```.
 
 ## Approximations
 add math lib.
