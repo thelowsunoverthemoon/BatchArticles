@@ -522,7 +522,46 @@ This is why you typically see the use of macros a lot in game loops. Instead of 
 * Don't ```CALL``` in your game loop on every frame. It's fine for rare things though.
 
 ### Branchless Programming
-examples of math
+
+Branchless programming, in terms of Batch, is basically not using ```IF``` statements and using ```SET /A``` manipulation instead. This way we can avoid potentially multiple ```IF``` statements and logic and rely on arithmetic and bit twiddling. This is a much more general topic and is seen in many programs. There are many guides online (eg bit versions of ```GEQ```, ```GTR```, etc.). Here's a classic on bit twiddling [tricks](https://graphics.stanford.edu/~seander/bithacks.html). This is also good because a ```SET /A``` can have multiple assignments in one, and can reference the ones set before. Eg:
+
+```Batch
+SET /A "a=1", "b=a+2"
+```
+
+Here's an example POC by user T3RRY with collision, HP, and damage fo a player in a single ```SET /A```, though obviously this concept can be applied at a smaller scale for checks and stuff. The main idea is to store each condition as text with a placeholder (```ID``` in the original), then use string substitution to make a copy for each enemy. Here's a simplified version of it, with ```@``` as the placeholder, see [here](https://discord.com/channels/288498150145261568/866440127320817684/1536653279751315607) for the original:
+
+```Batch
+SET "$miss=(p.x + p.w - @.x - 1 | @.x + @.w - p.x - 1 | p.y + p.h - @.y - 1 | @.y + @.h - p.y - 1)"
+SET "$touch=((-@.hp & ~%$miss%) >> 31 & 1)"
+```
+
+```$miss``` is the box collision. Two boxes overlap if each one starts before the other one ends, on both axes, so there are four things to check. Each of the four parts is negative if the boxes miss on that side. Since we only care about the top bit, you can just ```|``` them together, and the result is negative if any of them is. 
+
+```$touch``` adds "and the enemy is alive". ```-@.hp``` is only negative if the health is above 0, and ```~``` flips every bit, so ```~$miss``` is negative if the boxes do overlap. ```&``` is only negative if both are. A nice side effect is that an enemy that doesn't exist has no health variable, which ```SET /A``` reads as 0, so it counts as dead. Then, every frame:
+
+```Batch
+SET /A "a=%$touch:@=e1%, b=%$touch:@=e2%, c=%$touch:@=e3%",^
+       "p.hp-=a * e1.dmg + b * e2.dmg + c * e3.dmg",^
+       "e3.hp-=c * p.dmg",^
+       "p.x-=(a | b | c) * 3"
+```
+
+The first line checks all three enemies. Every enemy that touches the player does its damage, enemy 3 also gets hurt, and touching any of them knocks the player back 3 cells. If you had ```p``` at ```5;15``` (5 by 5, 20 health, 2 damage) and ```e3``` at ```7;18``` (5 by 3, 3 health, 3 damage), then ```c``` is 1, so the player ends up with 17 health at ```x``` 2, and ```e3``` with 1 health.
+
+There is actually an interesting trick he uses (but don't use this, it's slower than just a normal ```IF```, but you can also it without a variable if you just need a check, since ```SET /A "a-b"``` for example, which would theoretically be faster once your environment gets huge; but it's not worth it, just use an ```IF```). ```SET /A``` fails if you divide by 0, and ```||``` runs its block only if the command before it failed (```&&``` does the opposite). T3RRY uses it to check if the player died:
+
+```Batch
+2>NUL SET /A "p.hp-=c * e3.dmg", "1 / (-p.hp >> 31)" || (
+    // player died
+)
+```
+
+If the player is alive, that's ```1 / -1```, which is fine. If not, it's ```1 / 0```. Everything before the division is still saved, so you can put it at the end of a ```SET /A``` you already have. The ```2>NUL``` hides the ```Divide by zero error.``` message. So what can you do about it?
+
+* In Batch Script, branchless is good if you're going to set variables anyway, eg counting enemies with ```IF``` is a ```SET /A``` for each one that's alive, but it's a single one with branchless, or in big calculations
+  
+* This one in particular you have to make sure it will actually improve performance. Don't be gung ho and just prematurely optimize, because this makes things harder read, and can also make it slower. This is because, let's say to see if an enemy is touching, an ```IF``` stops at the first condition that's false, while branchless always calculates all of it. Furthermore, the bigger your environment, the less it helps, since a longer ```SET /A``` has more variables to look up as discussed in the [Environment](#environment) section. So use with caution.
 
 ### FOR /F
 
