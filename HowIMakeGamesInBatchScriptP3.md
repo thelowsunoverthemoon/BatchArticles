@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This is the 3rd part of my guide to making games in Batch Script ([part1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md), [part2](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)) and covers everything else. Basically just the miscellaneous things that couldn't fit into a topic but are nonetheless important for games, such as music, hitboxes, and optimization.
+This is the 3rd part of my guide to making games in Batch Script ([part1](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP1.md), [part2](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP2.md)) and covers everything else. These are just the miscellaneous things that couldn't fit into an overarching topic but are nonetheless important for games, such as music, hitboxes, and optimization.
 
 ## Table of Contents
 * [Music](#music)
