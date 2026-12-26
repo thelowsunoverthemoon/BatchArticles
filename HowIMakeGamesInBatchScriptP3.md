@@ -591,12 +591,14 @@ So what can you do about it?
 
 ## Approximations
 add math lib.
+https://www.dostips.com/forum/viewtopic.php?f=3&t=5819
 talk abt diff macros and link to future article. set /a preset vars, string subsitution, or if already there can just append at end
 sin, cos, abs, tan (approximtions, taylor series, etc)
 fixed point numbers
+rose
 
 
-## Example
+## All Together
 ANimation with WINGET
 
 ## Credits
