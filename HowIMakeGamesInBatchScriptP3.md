@@ -24,9 +24,9 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
      * [Branchless Programming](#branchless-programming)
      * [FOR /F](#for-f)
      * [Commands](#commands)
-  * [Approximations](#approximations)
+  * [Math](#approximations)
      * [Fixed Point](#fixed-point)
-     * [Trigonometry](#trigonometry)
+     * [Approximations](#approximations)
   * [All Together](#all-together)
   * [Credits](#credits)
        
@@ -587,13 +587,36 @@ So what can you do about it?
 
 * Side note: ```REM``` is special since it's handled when the line is parsed, so when it's time to run it, there's almost nothing left to do. For that to work, ```CMD``` has to see that it's a ```REM``` while it's parsing. If the name is in a ```FOR``` variable or a ```!variable!```, it isn't filled in yet so it's parsed now as a normal command, so you can in the table the cost is now the same as ```ECHO``` and ```BREAK```.
 
-## Approximations
-add math lib.
-https://www.dostips.com/forum/viewtopic.php?f=3&t=5819
-talk abt diff macros and link to future article. set /a preset vars, string subsitution, or if already there can just append at end
-sin, cos, abs, tan (approximtions, taylor series, etc)
-fixed point numbers
-rose
+## Math
+
+Batch doesn't support decimals so all math has to be using integers. This is again a very general topic in itself, and there's lots of retro games / techniques out there that deal with this. But, this section will just be a brief intro to some of the topics, from a Batch Script perspective. There is a great math library over in Dostips that you can use that includes the basic operations like sin, cos, abs [here](https://www.dostips.com/forum/viewtopic.php?f=3&t=5819) and many of them have been battle tested in various scripts.
+
+Most math functions are implemented as macros for speed. However, keep in mind you don't have to do the whole 2 ```FOR /L``` loop macro, that's only necessary for multiple arguments or not just ```SET /A```. For example, since these are math macros, there are many simpler forms to take. For example, string substitution if you have 1 argument (you can also add spaces like ``` @ + 2``` so the ```@``` substitution can be optionally more readable):
+
+```Batch
+SET "$ex=@+2*@"
+SET /A "a=%$ex:@=1%"
+```
+
+Or if the contract is more defined, eg defined return and param arguments (returns ```a```, takes in ```b``` and ```c```):
+
+```Batch
+SET "$ex=a=b+c"
+SET /A "b=2, c=3, %$ex%"
+```
+
+
+### Fixed Point
+
+[Fixed Point](https://en.wikipedia.org/wiki/Fixed-point_arithmetic) is just representing decimals by multiplying an integer by a constant. Eg, pick a scale like 1000, and store everything multiplied by it. For example, 1.5 is ```1500```, and 0.25 is ```250```. Adding and subtracting work like normal, but multiplying two fixed point numbers gives you an extra factor of 1000, so you divide: ```a * b / 1000```, while dividing loses one, so you multiply first: ```a * 1000 / b```. Some quirks of ```SET /A``` to keep in mind:
+
+* Like a lot of implementations, integer division is floored (eg ```4 / 3 = 1```), so ```-7 / 2``` is ```-3```. To round instead, add half before dividing: ```(x + 500) / 1000``` for positive numbers.
+* ```%``` keeps the sign of the left side, so ```-7 %% 3``` is ```-1```. If you're wrapping something around (like an angle), add the size first: ```(a + 360) %% 360```.
+* There's no overflow error. ```2147483647 + 1``` is just ```-2147483648```. So ```a * b``` overflows as soon as both are above about 46,340. So sometimes the order will matter, for example you can multiply first for precision, but divide in between if the numbers get big. 
+
+### Approximations
+
+
 
 
 ## All Together
