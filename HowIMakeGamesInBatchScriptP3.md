@@ -575,7 +575,7 @@ Internal commands are built into ```cmd.exe```: ```SET```, ```ECHO```, ```IF```,
 
 The thing is, not every internal command costs the same, and even the same command can be slower depending on how you write it. Here are three commands that do (almost) nothing, with different characters right after the name, and with the name coming from a variable (this is run on my computer, in average microseconds):
 
-| | ```REM``` | ```ECHO``` | ```BREAK``` |
+| Construction | ```REM``` | ```ECHO``` | ```BREAK``` |
 | ------------- | ------------- | ------------- | ------------- |
 | ```<command> x``` | 3 | 43 | 39 |
 | ```<command>.x``` ```<command>\x``` ```<command>:x``` | 72 | 72 | 69 |
