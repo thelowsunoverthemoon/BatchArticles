@@ -23,7 +23,7 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
      * [CALL and GOTO](#call-and-goto)
      * [Branchless Programming](#branchless-programming)
      * [FOR /F](#for-f)
-     * [External vs. Internal Commands](#external-vs-internal-commands)
+     * [Commands](#commands)
   * [Approximations](#approximations)
      * [Fixed Point](#fixed-point)
      * [Trigonometry](#trigonometry)
@@ -565,12 +565,29 @@ If the player is alive, that's ```1 / -1```, which is fine. If not, it's ```1 / 
 
 ### FOR /F
 
-```FOR /F``` with a command in single quotes runs that command in a whole new ```CMD``` process, which is relatively slow.  On the other hand, ```FOR /F``` over a string in double quotes is really fast.
+```FOR /F``` with a command in single quotes runs that command in a whole new ```CMD``` process, which is relatively slow.  On the other hand, ```FOR /F``` over a string in double quotes is really fast. So what can you do about it?
 
 * For game loops, try to avoid ```FOR /F``` with a command, if possible
 
-### External vs Internal commands
- sometimes u need perofmrance analysis since highly abstracted lang. give the REM example
+### Commands
+
+Internal commands are built into ```cmd.exe```: ```SET```, ```ECHO```, ```IF```, ```FOR```, ```REM```, ```CALL```, ```GOTO```, etc. External commands are separate programs, mostly in ```C:\Windows\System32```: ```CHOICE```, ```XCOPY```, ```FIND```, ```PING```, ```TIMEOUT```, etc, so every external command is a new process. External commands are found by searching each folder in ```%PATH%``` for the name plus each extension in ```%PATHEXT%```.
+
+The thing is, not every internal command costs the same, and even the same command can be slower depending on how you write it. Here are three commands that do (almost) nothing, with different characters right after the name, and with the name coming from a variable (this is run on my computer, in average microseconds):
+
+| | ```REM``` | ```ECHO``` | ```BREAK``` |
+| ------------- | ------------- | ------------- | ------------- |
+| ```<command> x``` | 3 | 43 | 39 |
+| ```<command>.x``` ```<command>\x``` ```<command>:x``` | 72 | 72 | 69 |
+| ```%%A x``` or ```!command! x```, assuming %%A and !command! contains <command> | 40 | 44 | 41 |
+
+So what can you do about it?
+
+* ```.```, ```\``` and ```:``` make any command slower. Since they can be part of a path, so for example ```ECHO.x``` could be the name of a file. ```CMD``` checks if there is one, and only runs the internal ```ECHO``` if there isn't. It can even break your script if there's a file called ```echo``` in the current folder. This is why the classic ```ECHO.``` you see online is not good practice, just use ```ECHO(```
+
+* Try not to use external commands in a game loop. You can see in my games it's usually just ```IF```, ```SET```, ```ECHO```, and ```FOR```.
+
+* Side note: ```REM``` is special since it's handled when the line is parsed, so when it's time to run it, there's almost nothing left to do. For that to work, ```CMD``` has to see that it's a ```REM``` while it's parsing. If the name is in a ```FOR``` variable or a ```!variable!```, it isn't filled in yet so it's parsed now as a normal command, so it costs as much as one. For all the other commands, using a variable for the name makes no difference, since they were never special to begin with.
 
 ## Approximations
 add math lib.
