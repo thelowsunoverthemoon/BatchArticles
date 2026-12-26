@@ -465,7 +465,7 @@ IF 1 EQU 2 (
 )
 ```
 
-Though in practice this doesn't save much, but just something to note. What has a larger effect on performance is the way it's structured and read. ```CMD``` uses the normal Windows functions to read and write these (```GetEnvironmentVariableW``` and ```SetEnvironmentVariableW```). The block is kept in alphabetical order (you can see it in the order ```SET``` lists them), and finding a variable means walking through the block from the start until you reach the name. And since it's one continuous block, changing the length of a variable means moving everything after it. So the more variables (and the longer they are), the slower everything is. So what can you do about it?
+Though in practice this doesn't save much, but just something to note. What has a larger effect on performance is the way it's structured and read. ```CMD``` uses the normal Windows functions to read and write these (```GetEnvironmentVariableW``` and ```SetEnvironmentVariableW```). The block is kept in alphabetical order (you can see it in the order ```SET``` lists them), and finding a variable means walking through the block from the start until you reach the name. And since it's one continuous block, changing the length of a variable means moving everything after it. So the more variables (and the longer they are), the slower every variable lookup and ```SET``` is. For more in depth discussion on this topic, see this [thread](https://www.dostips.com/forum/viewtopic.php?t=2597). So what can you do about it?
 
 * Clear everything you don't need at the start. For example, in my [platformer](https://github.com/thelowsunoverthemoon/MomodoraLunarGlow/blob/main/game.bat), I clear everything I don't need.
  
@@ -507,8 +507,6 @@ FOR /F "tokens=1-2" %%X in ("!zombie.%%G.x! !zombie.%%G.y!") DO (
     // use %%X and %%Y everywhere instead of !zombie.%%G.x!
 )
 ```
-
-For more in depth discussion on this topic, see this [thread](https://www.dostips.com/forum/viewtopic.php?t=2597).
 
 ### CALL and GOTO
 
