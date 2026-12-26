@@ -34,7 +34,7 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
 
 ### Beeps
 
-The only sound Batch can make by itself is a beep. If you ECHO the BEL character (ASCII 7), the console plays the default Windows "beep" sound. You can get the character the same way as the escape character in Part 2, with ```FORFILES```. See [this](https://www.dostips.com/forum/viewtopic.php?t=3857) thread about arbitrary character generation. For example:
+The only sound Batch can make by itself is a beep. If you ```ECHO``` the ```BEL``` character (ASCII 7), the console plays the default Windows "beep" sound. You can get the character the same way as the escape character in Part 2, with ```FORFILES```. See [this](https://www.dostips.com/forum/viewtopic.php?t=3857) thread about arbitrary character generation. For example:
 
 ```Batch
 FOR /F %%B in ('FORFILES /P "%~dp0." /M "%~nx0" /C "CMD /C ECHO 0x07"') DO (
