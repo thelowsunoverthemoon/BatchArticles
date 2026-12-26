@@ -20,7 +20,7 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
      * [Many to Many](#many-to-many)
  * [Micro Optimization](#micro-optimization)
      * [Environment](#environment)
-     * [CALL vs. GOTO](#call-vs-goto)
+     * [CALL and GOTO](#call-and-goto)
      * [Branchless Programming](#branchless-programming)
      * [FOR /F](#for-f)
      * [External vs. Internal Commands](#external-vs-internal-commands)
@@ -510,14 +510,25 @@ FOR /F "tokens=1-2" %%X in ("!zombie.%%G.x! !zombie.%%G.y!") DO (
 
 For more in depth discussion on this topic, see this [thread](https://www.dostips.com/forum/viewtopic.php?t=2597).
 
-### CALL vs. GOTO
-goto searches from top fo page
+### CALL and GOTO
+
+To understand why ```CALL``` and ```GOTO``` are "slower", you have to know how ```CMD``` reads a Batch file. Instead of loading the whe whole file, it remembers where it is in the file, opens the file, reads the next line (or the next whole block, if it's in parentheses), closes it, runs it, and repeats. It's pretty interesting because that's why you can edit a Batch file while it's running and it can pick up your changes (but usually it breaks, since it's now in the middle of a different line).
+
+So when ```CMD``` hits a ```GOTO :LABEL``` or a ```CALL :LABEL```, it has to search the file for the label. It searches forward from where it is, to the end of the file, and if it doesn't find it, it wraps around to the top. So it doesn't always search from the top, but it does mean the distance between the jump and the label matters (except for ```GOTO :EOF```, which is built in and doesn't search). Therefore, the larger the file, the longer the average time it takes to ```GOTO``` or ```LOOP``` to an arbitrary function takes.
+
+This is why you typically see the use of macros a lot in game loops. Instead of calling a function (but still wanting to keep it readable), we can create macros instead. That topic itself is way too large for this paragraph, but a good starting point for macros with arguments is [here](https://www.dostips.com/forum/viewtopic.php?f=3&t=2518). That's also why you see ```FOR /L``` loop (despite it not being breakable by normal means) because it is way faster than a ```GOTO``` loop, because the whole block is read and parsed once, and then it just runs over and over from memory. So what can you do about it?
+
+* Use ```FOR /L``` for your game loop, never ```GOTO```.
+* Don't ```CALL``` in your game loop on every frame. It's fine for rare things though.
 
 ### Branchless Programming
 examples of math
 
 ### FOR /F
-extra cmd, choicee one
+
+```FOR /F``` with a command in single quotes runs that command in a whole new ```CMD``` process, which is relatively slow.  On the other hand, ```FOR /F``` over a string in double quotes is really fast.
+
+* For game loops, try to avoid ```FOR /F``` with a command, if possible
 
 ### External vs Internal commands
  sometimes u need perofmrance analysis since highly abstracted lang. give the REM example
