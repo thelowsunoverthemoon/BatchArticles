@@ -483,9 +483,9 @@ Note that variables like ```PATH```, ```TEMP```, ```COMSPEC``` etc are sometimes
 
 
 * Clear the variables of things that are gone.
-* Don't store a lot of big strings, since every ```SET``` had to deal with all the variables before it.
+* Try not to store a lot of big strings, since every ```SET``` had to deal with all the variables before it. This is dependent on the algorithm, so I would just keep this in mind, not something to follow exactly
 * Variables that don't exist goes through the whole environment before giving up (though an empty one like ```!!``` is fine)
-* Empty constant variables inside the game loop's block. Variables in ```%%``` are expanded when the block is read, so you for example you can empty macros as the first thing in the block:
+* Empty constant variables inside the game loop's block. Variables in ```%%``` are expanded when the block is read, so you for example you can empty macros as the first thing in the block, which will improve the performance of ```SET``` inside the loop:
 
 ```Batch
 (
