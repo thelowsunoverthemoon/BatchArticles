@@ -10,9 +10,9 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * [Intro to Delayed Expansion](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/IntroToDelayedExpansion.md)
 * [Iterators in Batch](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/Iterators.md)
 * [Fun with Batch Script](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/FunWithBatchScript.md)
+* [Intro to Macros](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/IntroToMacros.md)
 
 ### Articles TODO
-* Intro to Macros
 * Intro to Command Substitution
 * HTAs, Chimeras, and more
 * Methods of getting Special Characters
