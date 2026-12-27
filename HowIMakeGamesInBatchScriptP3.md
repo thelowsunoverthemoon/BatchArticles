@@ -616,8 +616,52 @@ SET /A "b=2, c=3, %$ex%"
 
 ### Approximations
 
+The classic way is to just use the Taylor series to approximate sin, cos. The more terms you use, the more accurate it is, but usually the first two are enough for small angles. Especially for Batch where a single character represents a point, so it doesn't have to be that accurate to look the same, unless you use a smaller font size. For example, here is the sin function from the math library below, but again it's overkill for most purposes (or you can just tack out some terms):
 
+```Batch
+set "SIN(x)=(a=((x*31416/180)%%62832)+(((x*31416/180)%%62832)>>31&62832), b=(a-15708^a-47124)>>31,a=(-a&b)+(a&~b)+(31416&b)+(-62832&(47123-a>>31)),a-a*a/1875*a/320000+a*a/1875*a/15625*a/16000*a/2560000-a*a/1875*a/15360*a/15625*a/15625*a/16000*a/44800000)"
+```
 
+This takes in ```x``` in degrees, and returns the sine multiplied by 10000. For example, to get the y position of something 50 pixels away at 45 degrees:
+
+```Batch
+SET /A "y=%SIN(x):x=45% * 50 / 10000"
+```
+
+If you put in an expression, make sure to surround it with brackets, eg ```%SIN(x):x=(angle + 90)%```. This gave a really good speedup when IcarusLives used it in his rose generator, shown below. For example, here are IcarusLives' macros for this approximation:
+
+```Batch
+set "$p=$b=$a*(1+2*($a>>31)), $n=$a*(1800-$b), $d=4050000-$b*(1800-$b), $n*2000/$d*20+($n*2000%%$d*20+($n>>31|1)*$d/2)/$d"
+set "sin=($a=1800-(x+3600000)%%3600, %$p%)"
+set "cos=($a=1800-(x+3600900)%%3600, %$p%)"
+```
+
+Both ```sin``` and ```cos``` also return the result multiplied by 10000, but they take in ```x``` in tenths of a degree, so 45 degrees is ```450```.
+
+```Batch
+SET /A "x=%cos:x=450% * 50 / 10000", "y=%sin:x=450% * 50 / 10000"
+```
+
+Square roots are also really useful. The classic way is to just do it bit by bit, eg:
+
+```Batch
+SET /A "r=0"
+FOR /L %%B in (15, -1, 0) DO (
+    SET /A "t=r + (1 << %%B)", "r+=(n - t * t >> 31) + 1 << %%B"
+)
+```
+
+This takes in ```n```, which can be anything from 0 to 2147483647, and puts the square root in ```r```, rounded down (so 99 gives 9). However, I would recommend using Newton's method, here is IcarusLives' version:
+
+```Batch
+set "sqrt=( M=(N), q=M/11264+40, q=(M/q+q)>>1, q=(M/q+q)>>1, q=(M/q+q)>>1, q=(M/q+q)>>1, q=(M/q+q)>>1, q+=(M-q*q)>>31 )"
+```
+
+Since it's just one expression instead of a loop, and you can use it inside a ```SET /A``` along with your other expressions. It takes in ```N```, which can be a whole expression (no extra brackets needed). Eg to get the distance between two points:
+
+```Batch
+SET /A "d=%sqrt:N=dx * dx + dy * dy%"
+```
 
 ## All Together
 ANimation with WINGET
