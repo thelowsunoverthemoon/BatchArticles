@@ -628,13 +628,15 @@ This takes in ```x``` in degrees, and returns the sine multiplied by 10000. For 
 SET /A "y=%SIN(x):x=45% * 50 / 10000"
 ```
 
-If you put in an expression, make sure to surround it with brackets, eg ```%SIN(x):x=(angle + 90)%```. If you don't need that much precision, you can use Bhaskara's approximation. This gave a really good speedup when IcarusLives used it in his rose generator, shown below. For example, here are IcarusLives' macros for this approximation:
+If you put in an expression, make sure to surround it with brackets, eg ```%SIN(x):x=(angle + 90)%```. If you don't need that much precision, you can use Bhaskara's approximation. This gave a really good speedup when IcarusLives used it in his [rose generator](https://github.com/IcarusLivesHF/Batch-Script-Projects/blob/main/rose/Rose.bat), shown below. For example, here are IcarusLives' macros for this approximation:
 
 ```Batch
 set "$p=$b=$a*(1+2*($a>>31)), $n=$a*(1800-$b), $d=4050000-$b*(1800-$b), $n*2000/$d*20+($n*2000%%$d*20+($n>>31|1)*$d/2)/$d"
 set "sin=($a=1800-(x+3600000)%%3600, %$p%)"
 set "cos=($a=1800-(x+3600900)%%3600, %$p%)"
 ```
+<img width="722" height="1032" alt="image" src="https://github.com/user-attachments/assets/a119b602-c47d-4da9-855d-9d49a8230bf6" />
+
 
 Both ```sin``` and ```cos``` also return the result multiplied by 10000, but they take in ```x``` in tenths of a degree, so 45 degrees is ```450```.
 
@@ -663,7 +665,6 @@ Since it's just one expression instead of a loop, and you can use it inside a ``
 SET /A "d=%sqrt:N=dx * dx + dy * dy%"
 ```
 
-## All Together
-ANimation with WINGET
-
 ## Credits
+
+Credits to IcarusLives and einstein1969 for all their graphics work. Credits to dbenham, jeb, and all the other at Dostips for the various tricks and behaviours they have found over the years.
