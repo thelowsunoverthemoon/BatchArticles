@@ -215,4 +215,4 @@ FOR /F "tokens=1,*" %%A in (%~nx0) DO (
 GOTO :EOF
 ```
 
-Because of this, we can actually ```PAUSE``` inside, and won't need to enclose it in a redirection. Overall though, there is still much to do such as nested iterators (which might not be possible using this setup), and killing the iterator when it reaches the last loop.
+Because of this, we can actually ```PAUSE``` inside, and won't need to enclose it in a redirection. Overall though, there are still some problems, such as nested iterators, killing the iterator when it reaches the last loop, and the fact that both sides are constantly looping while they wait, which takes up a whole core. However, there is a way to solve all of these, using pipes. This was inspired by my work on parallel computing in Batch, [here](https://github.com/thelowsunoverthemoon/loom), and also doesn't need temporary files, and is faster.
