@@ -27,7 +27,6 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
   * [Math](#math)
      * [Fixed Point](#fixed-point)
      * [Approximations](#approximations)
-  * [All Together](#all-together)
   * [Credits](#credits)
        
 ## Music
