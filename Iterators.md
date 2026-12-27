@@ -1,5 +1,7 @@
 # Emulating Iterators in Batch Script
 
+## What are Iterators?
+
 In C#, iterators are objects that traverse a block of code. Everytime you call the iterator method, it runs the function until it hits ```yield```. For example, stealing from the Microsoft documentation
 
 ```C#
@@ -13,6 +15,7 @@ public IEnumerable<int> GetSingleDigitNumbersLoop()
 
 would return ```0, 1, 2, 3, ...``` everytime you call the function. An important component of iterators is that it **can** use lazy evaluation. That pretty much means that execution is paused until the next time ```yield``` is called. Thus, in Batch, that means you have to "pause" the inside of a ```FOR``` loop. The fastest, but hardest way to do is is to parse Batch to convert all loops to non looping commands. However, this would be a pain due to some of the archaic rules of Batch. An alternative is start a new process and use some sort of waiting mechanism. We will also ned to communicate to the main batch file : one way to communicate is through redirection, and catching the signal through ```SET /P```.
 
+## The Ugly Way: Files and Code Generation 
 That means we will have to precompile all the iterator functions to seperate batch files with a wait function. Something like this
 
 ```Batch
@@ -215,7 +218,10 @@ FOR /F "tokens=1,*" %%A in (%~nx0) DO (
 GOTO :EOF
 ```
 
-Because of this, we can actually ```PAUSE``` inside, and won't need to enclose it in a redirection. Overall though, there are still some problems, such as nested iterators, killing the iterator when it reaches the last loop, and the fact that both sides are constantly looping while they wait, which takes up a whole core. However, there is a way to solve all of these, using pipes. This was inspired by my work on parallel computing in Batch, [here](https://github.com/thelowsunoverthemoon/loom), and also doesn't need temporary files, and is faster. Normally, pipes only go one way. In ```A | B```, ```A``` can talk to ```B```, but ```B``` can't answer. But there's a neat trick we can do to make them go both ways.
+Because of this, we can actually ```PAUSE``` inside, and won't need to enclose it in a redirection. Overall though, there are still some problems, such as nested iterators, killing the iterator when it reaches the last loop, and the fact that both sides are constantly looping while they wait, which takes up a whole core. However, there is a way to solve all of these, using pipes.
+
+## The Clean Way: Pipes and Streams
+This was inspired by my work on parallel computing in Batch, [here](https://github.com/thelowsunoverthemoon/loom), and also doesn't need temporary files, and is faster. Normally, pipes only go one way. In ```A | B```, ```A``` can talk to ```B```, but ```B``` can't answer. But there's a neat trick we can do to make them go both ways.
 
 ```Batch
 CMD /C ""%~F0" RING" 0<&3 | REM
