@@ -628,7 +628,7 @@ This takes in ```x``` in degrees, and returns the sine multiplied by 10000. For 
 SET /A "y=%SIN(x):x=45% * 50 / 10000"
 ```
 
-If you put in an expression, make sure to surround it with brackets, eg ```%SIN(x):x=(angle + 90)%```. This gave a really good speedup when IcarusLives used it in his rose generator, shown below. For example, here are IcarusLives' macros for this approximation:
+If you put in an expression, make sure to surround it with brackets, eg ```%SIN(x):x=(angle + 90)%```. If you don't need that much precision, you can use Bhaskara's approximation. This gave a really good speedup when IcarusLives used it in his rose generator, shown below. For example, here are IcarusLives' macros for this approximation:
 
 ```Batch
 set "$p=$b=$a*(1+2*($a>>31)), $n=$a*(1800-$b), $d=4050000-$b*(1800-$b), $n*2000/$d*20+($n*2000%%$d*20+($n>>31|1)*$d/2)/$d"
