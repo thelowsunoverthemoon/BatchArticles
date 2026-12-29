@@ -31,6 +31,8 @@ Notice that nothing is "called" here, it's simply copy and paste with your param
       * [Two Loops](#two-loops)
       * [Arguments First](#arguments-first)
 * [Macro Generation](#macro-generation)
+     * [From File](#from-file)
+     * [From Function](#from-function)
 * [Credits](#credits)
 
 ## Macros in Batch
@@ -155,4 +157,4 @@ SET $count=FOR %%A in (1, 2, 3) DO (%\n%
 ```
 
 You can also put a macro in another macro. With ```%```, it's copied into the definition, and if it has any special characters like ```&```, those will be parsed. In those cases, you can use ```!```.
-```
+
