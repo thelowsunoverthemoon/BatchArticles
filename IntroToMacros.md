@@ -19,7 +19,8 @@ Notice that nothing is "called" here, it's simply copy and paste with your param
 
 * [Macros in Batch](#macros-in-batch)
 * [Using Carets](#using-carets)
-    
+* [Creating a Newline](#creating-a-newline)
+
 ## Macros in Batch
 
 In Batch, everything is text, so any variable can be a macro. All you have to do is put a command in it, eg:
@@ -103,7 +104,6 @@ SET $two=(%\n%
     ECHO one%\n%
     ECHO two%\n%
 )
-%$two%
 ```
 
 If you type ```SET $two```, you'll see that the macro is saved exactly as you wrote it, with all of the lines and spaces.
