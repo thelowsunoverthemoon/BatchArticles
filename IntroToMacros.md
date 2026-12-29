@@ -162,11 +162,11 @@ SET $count=FOR %%A in (1, 2, 3) DO (%\n%
 
 You can also put a macro in another macro. With ```%```, it's copied into the definition, and if it has any special characters like ```&```, those will be parsed. In those cases, you can use ```!```.
 
-## Escaping
+### Escaping
 
 This is the annoying part since you're writing code inside a ```SET```, ```CMD``` tries to parse it when you define it. So everything that you want to save for later has to be escaped. Furthermore, it depends on if Delayed Expansion is on when you define the macro.
 
-| To get this in your macro | Delayed Expansion off | Delayed Expansion on |
+| Construction | Delayed Expansion off | Delayed Expansion on |
 | ------------- | ------------- | ------------- |
 | ```&``` ```\|``` ```<``` ```>``` | ```^&``` ```^\|``` ```^<``` ```^>``` | same |
 | ```&``` etc. inside quotes | no change | same |
@@ -177,3 +177,7 @@ This is the annoying part since you're writing code inside a ```SET```, ```CMD``
 | comment | ```%= comment =%``` | same |
 
 When you use a macro, its ```%``` isn't expanded again. So to print ```100%```, the macro should have ```100%```, not ```100%%```. That means you write ```100%%```, and with a newline after it, ```100%%%\n%```. Also, the reason for ```^^^^^^^&``` is because if Delayed Expansion is on and there's a ```!``` in the command, ```CMD``` goes through all of the carets a second time. So if you need to print special characters, it's easier to define with Delayed Expansion off, and turn it on after.
+
+## Metaprogramming
+
+talk abt the strenghts of codegen n batch, everyghig nis text etc
