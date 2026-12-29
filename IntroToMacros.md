@@ -36,7 +36,7 @@ Notice that nothing is "called" here, it's simply copy and paste with your param
      * [From Function](#from-function)
 * [Metaprogramming](#metaprogramming)
      * [Dynamic Delayed Expansion](#dynamic-delayed-expansion)
-     * [Macro Manipulation](#macro-manipulation)
+     * [Code Generation](#code-generation)
 * [Credits](#credits)
 
 ## Macros in Batch
