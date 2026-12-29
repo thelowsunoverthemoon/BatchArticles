@@ -18,8 +18,20 @@ Notice that nothing is "called" here, it's simply copy and paste with your param
 ## Table of Contents
 
 * [Macros in Batch](#macros-in-batch)
-* [Using Carets](#using-carets)
-* [Creating a Newline](#creating-a-newline)
+* [Before Getting Started](#before-getting-started)
+    * [Using Carets](#using-carets)
+    * [Creating a Newline](#creating-a-newline)
+    * [Macro Variables](#macro-variables)
+* [Macro Forms](#macros-forms)
+  * [No Parameters](#no-parameters)
+  * [With Parameters](#no-parameters)
+      * [Substitution](#substitution)
+      * [SET /A](#set-a)
+      * [FOR Modifiers](#for-modifiers)
+      * [Two Loops](#two-loops)
+      * [Arguments First](#arguments-first)
+* [Macro Generation](#macro-generation)
+* [Credits](#credits)
 
 ## Macros in Batch
 
@@ -70,7 +82,9 @@ ECHO !hp!
 
 However this is only useful for rare cases.
 
-## Using Carets?
+## Before Getting Started
+
+### Using Carets?
 
 You might be tempted to just use carets. But carets are just a line continuation for the parser. Eg:
 
@@ -82,7 +96,7 @@ SET $two=ECHO one^
 
 Is still one line when run by ```CMD```, it's just when it's parsed, it escapes the newline so ```CMD``` thinks it's still part of the same line. But we want variables able to contain multiple lines of code, not just one line of code that can be parsed as separate lines. Thus, what we want is an actual new line inside a variable.
 
-## Creating a Newline
+### Creating a Newline
 
 Here's the snippet that you'll see at the top of a lot of scripts
 
@@ -113,4 +127,32 @@ $two=(
     ECHO one
     ECHO two
 )
+```
+
+
+### Macro Variables
+
+Let's say we want to have a variable that is expanded when it runs. For example:
+
+```Batch
+SET "who=world"
+SET "$now=ECHO %who%"
+SET "$also_now=ECHO !who!"
+SET "$later=ECHO ^!who^!"
+SET "who=moon"
+
+%$now%
+%$also_now%
+%$later%
+```
+
+This prints ```world```, ```world``` and ```moon```. ```%who%``` and ```!who!``` is expanded when you define the macro, so ```$now``` and ```$also_now``` are ```ECHO world```. The ```^!``` is escaped, so ```$later``` is ```ECHO !who!```, and it's only expanded when it runs. Both of them are useful. For normal variables, you want the third one. But the first / second is great for things that never change, like the width of your screen, or an escape character. It makes the macro faster too, since there's nothing to look up anymore. What about ```%%who%%```? That becomes ```%who%``` in the macro, but it's never expanded, because ```CMD``` only does the ```%``` expansion once. It prints ```%who%```. That's also why ```FOR``` variables have to be doubled in the definition.
+
+```Batch
+SET $count=FOR %%A in (1, 2, 3) DO (%\n%
+    ECHO %%A%\n%
+)
+```
+
+You can also put a macro in another macro. With ```%```, it's copied into the definition, and if it has any special characters like ```&```, those will be parsed. In those cases, you can use ```!```.
 ```
