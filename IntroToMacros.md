@@ -31,12 +31,12 @@ Notice that nothing is "called" here, it's simply copy and paste with your param
       * [FOR Modifiers](#for-modifiers)
       * [Two Loops](#two-loops)
       * [Arguments First](#arguments-first)
-* [Macro Generation](#macro-generation)
+* [Loading Macros](#loading-macros)
      * [From File](#from-file)
      * [From Function](#from-function)
 * [Metaprogramming](#metaprogramming)
-     * [Dynamic Delayed Expansion](#dynamic-delayed-expansion)
      * [Code Generation](#code-generation)
+     * [Dynamic Delayed Expansion](#dynamic-delayed-expansion)
 * [Credits](#credits)
 
 ## Macros in Batch
