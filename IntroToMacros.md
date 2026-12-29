@@ -51,7 +51,7 @@ So, a ```%macro%``` is there before step 2, which means that it can be pretty mu
 | Yes | Internal command (eg  ```ECHO```, ```SET```) |
 | Yes | External programs (eg ```FINDSTR ```, other Batch files) |
 | No | ```FOR``` and ```IF``` |
-| No | ```&```, ```&&```, ```\|\|```, ```\|```, ```<```, ```>```, ```(```, ```)```, ```@``` |
+| No | Uses ```&```, ```&&```, ```\|\|```, ```\|```, ```<```, ```>```, ```(```, ```)```, ```@``` |
 
 So is there a reason to use ```!``` for a macro? Yes, because it allows you to change the macro definition dynamically, similar to function pointers. Eg:
 
@@ -83,4 +83,34 @@ Is still one line when run by ```CMD```, it's just when it's parsed, it escapes 
 
 ## Creating a Newline
 
+Here's the snippet that you'll see at the top of a lot of scripts
 
+```Batch
+(SET \n=^^^
+
+%= Above empty line is required =%)
+```
+
+The empty line has to be there, and it has to be completely empty. (The comment is a variable name that can't exist, so it expands to nothing. This is an alternative way to have comments when stuff like ```REM``` or ```::``` can't be used directly) So what does it do? Going through the three carets.
+
+* ```^^``` is an escaped caret, so it becomes a normal ```^```.
+* The last ```^``` is at the end of the line, so ```CMD``` throws away that line ending, and escapes whatever character is next. Since the next line is empty, the next character is another line ending. It's now escaped, so it's saved as a normal character instead of ending the command.
+
+Therefore, ```\n``` is a caret and a line feed. (The brackets only show ```CMD``` where the command ends.) Now, when you put ```%\n%``` at the end of a line, the same thing happens again: the caret throws away the line feed after it, and escapes the next one, which is the real end of your line. So each ```%\n%``` leaves exactly one line feed in your macro, and ```CMD``` keeps reading the next line as the same command.
+
+```Batch
+SET $two=(%\n%
+    ECHO one%\n%
+    ECHO two%\n%
+)
+%$two%
+```
+
+If you type ```SET $two```, you'll see that the macro is saved exactly as you wrote it, with all of the lines and spaces.
+
+```
+$two=(
+    ECHO one
+    ECHO two
+)
+```
