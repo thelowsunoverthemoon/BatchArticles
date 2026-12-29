@@ -164,7 +164,7 @@ You can also put a macro in another macro. With ```%```, it's copied into the de
 
 ### Escaping
 
-This is the annoying part since you're writing code inside a ```SET```, ```CMD``` tries to parse it when you define it. So everything that you want to save for later has to be escaped. Furthermore, it depends on if Delayed Expansion is on when you define the macro.
+This is the annoying part since you're writing code inside a ```SET```, ```CMD``` tries to parse it when you define it. So everything that you want to save for later has to be escaped. Furthermore, it depends on if Delayed Expansion is on when you define the macro due to the different parsing rules.
 
 | Construction | Delayed Expansion off | Delayed Expansion on |
 | ------------- | ------------- | ------------- |
@@ -174,9 +174,10 @@ This is the annoying part since you're writing code inside a ```SET```, ```CMD``
 | ```!``` inside quotes | ```!``` | ```^!``` |
 | ```%%A``` | ```%%A``` | same |
 | ```%``` | ```%%``` | same |
+| ```^&``` (to ```ECHO``` a ```&```) | ```^^^&``` | ```^^^^^^^&``` if there's a ```!``` in the macro, otherwise ```^^^&``` |
 | comment | ```%= comment =%``` | same |
 
-When you use a macro, its ```%``` isn't expanded again. So to print ```100%```, the macro should have ```100%```, not ```100%%```. That means you write ```100%%```, and with a newline after it, ```100%%%\n%```. Also, the reason for ```^^^^^^^&``` is because if Delayed Expansion is on and there's a ```!``` in the command, ```CMD``` goes through all of the carets a second time. So if you need to print special characters, it's easier to define with Delayed Expansion off, and turn it on after.
+When you use a macro, its ```%``` isn't expanded again. So to print ```100%```, the macro should have ```100%```, not ```100%%```. That means you write ```100%%```, and with a newline after it, ```100%%%\n%```. Also, the reason for ```^^^^^^^&``` is because if Delayed Expansion is on and there's a ```!``` in the command (```SET``` in macro case), ```CMD``` goes through all of the carets a second time. So if you need to print special characters, it's easier to define with Delayed Expansion off, and turn it on after.
 
 ## Metaprogramming
 
