@@ -1,0 +1,86 @@
+## Introduction
+
+In the [Delayed Expansion](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/IntroToDelayedExpansion.md) article, I compared Batch variables to macros in C. A macro is basically a name for a piece of code. Wherever you write the name, it's replaced with the code before anything runs. For example, in C
+
+```C
+#define SQUARE(x) ((x) * (x))
+int area = SQUARE(5);
+```
+
+Will become
+
+```C
+int area = ((5) * (5));
+```
+
+Notice that nothing is "called" here, it's simply copy and paste with your paramters substituted in. So why use macros in Batch? The main reason is speed. ```CALL```ing a function is slow compared to just inlining it, because ```CMD``` has to open the file and search for the label each time (see [here](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP3.md#call-and-goto)). A macro is already on the line when it runs, so there's nothing to search for. This is especially important for games where performance is vital. The other reason is that it keeps your code readable, since you don't have to copy the same block everywhere yourself.
+
+## Table of Contents
+
+* [Macros in Batch](#macros-in-batch)
+* [Using Carets](#using-carets)
+    
+## Macros in Batch
+
+In Batch, everything is text, so any variable can be a macro. All you have to do is put a command in it, eg:
+
+```Batch
+SET "$hello=ECHO Hello & ECHO World"
+%$hello%
+```
+
+Will print ```Hello``` and ```World```. The ```$``` isn't special. It's just a character that's allowed in names, and people use it (or ```@```) so that you can tell macros apart from normal variables. Now, what if you use ```!``` instead?
+
+```Batch
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET "$hello=ECHO Hello & ECHO World"
+!$hello!
+```
+
+This prints ```Hello & ECHO World```. So it did run a command, but only the first one. To see why, we have to look at how ```CMD``` parses a line in relation to ```%%``` and ```!!``` variables. Please see [this post](https://stackoverflow.com/questions/4094699/how-does-the-windows-command-interpreter-cmd-exe-parse-scripts) on a more detailed explanation.
+
+1. It expands the ```%variables%```.
+2. It parses the line. This is where it works out the structure eg where one command ends and the next one starts, what's inside of an ```IF``` or a ```FOR```, etc.
+3. It goes through that structure. For each command that it reaches, it fills in the ```FOR``` variables, and then the ```!variables!```.
+4. It looks up the name of the command, eg ```ECHO```, and runs it.
+
+So, a ```%macro%``` is there before step 2, which means that it can be pretty much anything like copy paste. However, a ```!macro!``` is only filled in at step 3. By then, the structure is already finished. Thus, only certain constructions work. Here's a table for the combinations:
+
+| Works in ```!macro!```? | Command |
+| ------------- | ------------- |
+| Yes | Internal command (eg  ```ECHO```, ```SET```) |
+| Yes | External programs (eg ```FINDSTR ```, other Batch files) |
+| No | ```FOR``` and ```IF``` |
+| No | ```&```, ```&&```, ```\|\|```, ```\|```, ```<```, ```>```, ```(```, ```)```, ```@``` |
+
+So is there a reason to use ```!``` for a macro? Yes, because it allows you to change the macro definition dynamically, similar to function pointers. Eg:
+
+```Batch
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET "hp=10"
+SET "$on_idle=ECHO Standing around"
+SET "$on_hit=SET /A hp-=3"
+
+FOR %%S in (idle, hit, hit) DO (
+    !$on_%%S!
+)
+ECHO !hp!
+```
+
+However this is only useful for rare cases.
+
+## Using Carets?
+
+You might be tempted to just use carets. But carets are just a line continuation for the parser. Eg:
+
+```Batch
+SET $two=ECHO one^
+    ECHO two
+%$two%
+```
+
+Is still one line when run by ```CMD```, it's just when it's parsed, it escapes the newline so ```CMD``` thinks it's still part of the same line. But we want variables able to contain multiple lines of code, not just one line of code that can be parsed as separate lines. Thus, what we want is an actual new line inside a variable.
+
+## Creating a Newline
+
+
