@@ -24,8 +24,6 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * Advanced Multithreading: https://www.dostips.com/forum/viewtopic.php?f=3&t=6601&p=63390#p63390
 * Efficient Powershell Input: https://www.dostips.com/forum/viewtopic.php?f=3&t=6936
 * Alternate Data Streams: https://www.dostips.com/forum/viewtopic.php?t=6185
-* FORFILES command: https://ss64.com/nt/forfiles.html
-* RUNDLL32 command: https://ss64.com/nt/rundll32.html
 * Macros: https://www.dostips.com/forum/viewtopic.php?f=3&t=2518
 * Space Removal in Strings: https://www.dostips.com/forum/viewtopic.php?p=60054
 * Arbitrary Character Generation: https://www.dostips.com/forum/viewtopic.php?t=3857
@@ -48,4 +46,8 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * Tilde Dollar Syntax: https://www.dostips.com/forum/viewtopic.php?f=3&t=11497&p=70423&hilit=break#p70423
 * How CMD parses scripts: https://stackoverflow.com/questions/4094699/how-does-the-windows-command-interpreter-cmd-exe-parse-scripts
 * Undocumented features of the FINDSTR command: https://stackoverflow.com/questions/8844868/what-are-the-undocumented-features-and-limitations-of-the-windows-findstr-comman
+* FORFILES command: https://ss64.com/nt/forfiles.html
+* RUNDLL32 command: https://ss64.com/nt/rundll32.html
+* WAITFOR command: https://ss64.com/nt/waitfor.html
+* CSCRIPT / WSCRIPT command: https://ss64.com/vb/cscript.html
 * Interesting Scripts: https://www.dostips.com/forum/viewtopic.php?f=3&t=11243, https://www.dostips.com/forum/viewtopic.php?f=3&t=1429&p=71497&hilit=break#p71497, https://www.dostips.com/forum/viewtopic.php?f=3&t=4923&p=67852&hilit=aacini#p67852, https://www.dostips.com/forum/viewtopic.php?f=3&t=3381&p=21402&hilit=matrix#p21402
