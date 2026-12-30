@@ -135,6 +135,7 @@ $two=(
 )
 ```
 
+Notice the brackets around the macro. Those are important, because when ```CMD``` finds a line feed in the middle of a line, it ignores everything after it. Inside brackets, it's still waiting for the ```)```, so it continues on to the next line. So this only applies to commands that don't start with ```IF``` and ```FOR```.
 
 ### Macro Variables
 
@@ -178,6 +179,84 @@ This is the annoying part since you're writing code inside a ```SET```, ```CMD``
 | comment | ```%= comment =%``` | same |
 
 When you use a macro, its ```%``` isn't expanded again. So to print ```100%```, the macro should have ```100%```, not ```100%%```. That means you write ```100%%```, and with a newline after it, ```100%%%\n%```. Also, the reason for ```^^^^^^^&``` is because if Delayed Expansion is on and there's a ```!``` in the command (```SET``` in macro case), ```CMD``` goes through all of the carets a second time. So if you need to print special characters, it's easier to define with Delayed Expansion off, and turn it on after.
+
+## Macros Forms
+
+### No Parameters
+
+Without parameters, the macro is the same as described above. It's simply ```SET```ing code into a variable and using it when needed. Again, you should use them if you need performance like in a game loop, and want to have the modularity of a ```CALL``` function without inlining everything, to keep readability and extensibility. Something to keep in mind, and this applies to both with paramters and no parameters, is that macros are variables, so big ones make your environment larger, and that slows down every ```SET``` operation (see [here](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/HowIMakeGamesInBatchScriptP3.md#environment)). But remember, when ```CMD``` reaches a code block, it expands all of the ```%``` first. So you can delete them as the first thing in your game loop's block:
+
+```Batch
+(
+    SET "$draw="
+    FOR /L %%# in () DO (
+        %$draw%
+    )
+)
+```
+
+### With Parameters
+
+Here's where things get interesting. With parameters, there are many methods to do it based on the circumstance. For example, for math, use substitution inside of a ```SET /A```. On the other hand, based on your code / contract, you can choose from arguments first, substitution with a ```FOR /F```, or the other ones.
+
+### Subsitution
+
+If you only have one parameter, you can use string substitution easily. Pick a character that you don't use in the macro, like ```@```, and replace it
+
+```Batch
+SET "$square=(@) * (@)"
+SET /A "a=%$square:@=5%"
+```
+
+Since ```SET /A``` doesn't need an expansion, your contract can even make sure a variable name is defined first, so you don't even need a substitution. For example:
+
+```Batch
+SET "$area=area=w * h"
+SET /A "w=3, h=4, %$area%"
+```
+
+I have a more complicated example in my game [Prism Song](https://github.com/thelowsunoverthemoon/Games.bat/blob/main/PrismSong/PrismSong.bat) for a rain particle animation where the parameter controls how much rain is on the screen. Note that this doesn't follow my later convention of prefixing ```$```.
+
+```Batch
+SET anim[rain]=SET "par[disp]=^!par[disp]^!%col:c=111;207;242%"%\n%
+FOR /L %%T in (1, 1, @) DO (%\n%
+    SET /A "par[x]=^!RANDOM^!*90/32768+1","par[y]=^!RANDOM^!*19/32768+1"%\n%
+    FOR %%S in ("^!par[y]^!;^!par[x]^!") DO (%\n%
+        IF "^!lev[bou]^!" == "^!lev[bou]:.%%~S.=^!" (%\n%
+            SET "par[disp]=^!par[disp]^!%ESC%[^!par[y]^!;^!par[x]^!H│"%\n%
+        ) else (%\n%
+            SET "par[disp]=^!par[disp]^!%ESC%[^!par[y]^!;^!par[x]^!H%bk:n=1%\│/"%\n%
+        )%\n%
+    )%\n%
+)
+```
+
+What about more parameters? Depending on your code, while you can only do one substitution at a time, but you can put more than one thing in it, and let a ```FOR /F``` split it. For example:
+
+```Batch
+SET $add=FOR /F "tokens=1-3" %%1 in ("@") DO SET /A "%%3=%%1 + %%2"
+%$add:@=3 4 result%
+```
+
+This is a underrated, since it's both fast and simple. The problem is that you can't use variables inside the arguments. They can be expanded inside the macro, of course, but it loses the flexibility of a normal ```CALL``` where it can take in an arbitrary variable construction or value, whereas for these ones you'll have to choose one interface. Here's one that takes in variable names instead of direct values:
+
+```Batch
+SET $add=FOR /F "tokens=1-3" %%1 in ("@") DO SET /A "%%3=^!%%1^! + ^!%%2^!"
+SET /A "a=1, b=2"
+%$add:@=a b result%
+```
+
+If your parameters are all numbers and your code permits, we can even combine it with the technique at the top of the script and just substitute the list (here I add optional spacing just for readbility):
+
+```Batch
+SET $area=(%\n%
+    SET /A "@, area=w * h"%\n%
+    ECHO Area is ^^!area^^!%\n%
+)
+%$area:@= w=5, h=2 %
+```
+
+You might think this is useless since you can just ```SET``` the variables beforehand the same way, but this could potentially save a ```SET /A``` (eg if you're using the same variable name right before you don't have to ```SET```, or if you don't even need to ```SET``` at all)
 
 ## Metaprogramming
 
