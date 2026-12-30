@@ -27,8 +27,6 @@ Notice that nothing is "called" here, it's simply copy and paste with your param
   * [No Parameters](#no-parameters)
   * [With Parameters](#no-parameters)
       * [Substitution](#substitution)
-      * [SET /A](#set-a)
-      * [FOR Modifiers](#for-modifiers)
       * [Two Loops](#two-loops)
       * [Arguments First](#arguments-first)
 * [Loading Macros](#loading-macros)
@@ -256,7 +254,46 @@ SET $area=(%\n%
 %$area:@= w=5, h=2 %
 ```
 
-You might think this is useless since you can just ```SET``` the variables beforehand the same way, but this could potentially save a ```SET /A``` (eg if you're using the same variable name right before you don't have to ```SET```, or if you don't even need to ```SET``` at all)
+You might think this is useless since you can just ```SET``` the variables beforehand the same way, but this could potentially save a ```SET /A``` (eg if you're using the same variable name right before you don't have to ```SET```, or if you don't even need to ```SET``` at all). Instead of ```FOR /F``` you can even use ```FOR``` [modifiers](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/for) to separate arguments. For example, ```%%~nA``` gives you the name of a file, and ```%%~xA``` gives you the extension. It doesn't matter if the file exists. So you can use them to split a parameter at the ```.```
+
+```Batch
+SET $greet=FOR %%A in ("@") DO ECHO %%~nA and %%~xA
+%$greet:@=hello.world%
+```
+
+But don't actually use this, since ```CMD``` thinks it's a file, it uses extra Windows API calls to look for the file, so do not do this. It's just something interesting.
+
+### Two Loops
+
+What if you want it to have the same flexible interface as ```CALL```, eg ```%$show% %hello% !world.%num%!```? The problem is that the arguments come after the macro, and the macro is just text. When it runs, the arguments haven't been reached yet. User jeb [came up with a way](https://www.dostips.com/forum/viewtopic.php?f=3&t=2518) to put the arguments at the end. After some improvements by other people in the thread, it looks like this
+
+```Batch
+SET $show=FOR %%N in (1, 2) DO IF "%%N" == "2" (%\n%
+    FOR /F "tokens=1,2" %%1 in ("^!args^!") DO (%\n%
+        ECHO first: %%1, second: %%2%\n%
+    )%\n%
+) else SET args=
+
+%$show% hello world
+```
+
+Look at the end of the macro. It's ```SET args=```, so whatever you write after the macro becomes a part of that ```SET```. Then, the loop runs twice. The first time, ```%%N``` is 1, so it runs the ```else```, which saves the arguments. The second time, it runs the actual macro, and now ```!args!``` is there. In other words, the code is written backwards, and the loop is there to run it in the right order. This is the standard way, and it's what you'll see in most scripts. You need Delayed Expansion for it, because of ```!args!```. If you want a macro that also works when it's off, see this [thread](https://www.dostips.com/forum/viewtopic.php?f=3&t=10983) or [Dynamic Delayed Expansion](#dynamic-delayed-expansion) which is based on it. You don't have to end it with something other than ```SET args=```. For example, with ```SET /A```, you get named parameters with default values
+
+```Batch
+SET $box=FOR %%N in (1, 2) DO IF "%%N" == "2" (%\n%
+    ECHO Box at ^^!x^^!, ^^!y^^! with size ^^!w^^! x ^^!h^^!%\n%
+) else SET /A x=1, y=1, w=10, h=3,
+
+%$box% x=2, w=5 * 4
+%$box% y=7
+```
+
+Which prints
+
+```
+Box at 2, 1 with size 20 x 3
+Box at 1, 7 with size 10 x 3
+```
 
 ## Metaprogramming
 
