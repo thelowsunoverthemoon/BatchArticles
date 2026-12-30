@@ -360,7 +360,7 @@ Escaping and all the special rules of macros means it's easy to hit a weird erro
 
 ### From File
 
-Instead of using ```SET```, we can use write it as normal text somewhere in your file, then read it at the start with ```FINDSTR``` and save it. This is similar to the techniques of using ```FINDSTR``` or ```FIND``` to find lines of bytes in the file, and using ```CERTUTIL``` to decode it into an ```exe```. This is based on T3RRY's [AutoMacro](https://www.dostips.com/forum/viewtopic.php?p=70190), which expands on this idea but has options for arguments, comments, and macros that depend on each other.
+Instead of using ```SET```, we can use write it as normal text somewhere in your file, then read it at the start with ```FINDSTR``` and save it. This is similar to the techniques of using ```FINDSTR``` or ```FIND``` to find lines of bytes in the file, and using ```CERTUTIL``` to decode it into an ```exe```. This idea is from T3RRY's [AutoMacro](https://www.dostips.com/forum/viewtopic.php?p=70190), which is this, but much more expansive, eg options for arguments, comments, and macros that depend on each other.
 
 
 ```Batch
@@ -392,9 +392,98 @@ $box:)
 
 ```FINDSTR``` finds each line that starts with ```$box:```. ```/N``` adds the line number, so each line gets its own variable. Then they're joined together with a line feed in between. The first loop has Delayed Expansion off, or else each ```!``` would disappear. There's no ```%\n%```, and no ```^^!```. You write it exactly like you would in the command line, which is why it's ```%A``` and not ```%%A```. The downside is that you lose the dynamic part. Since the text is never parsed, a ```%variable%``` in it is never expanded, so you can't put your screen width or another macro in it anymore.
 
-
-
 ### From Function
+
+The previous technique used a special construction, and the code is still "macro" code just you don't need to escape it. But what happens if you want to just write normal code? Eg this function:
+
+```Batch
+:MAX <a> <b> <return>
+IF %~1 GTR %~2 (
+    SET "%~3=%~1"
+) else (
+    SET "%~3=%~2"
+)
+GOTO :EOF
+```
+
+In a function, ```%~1``` is the first argument, without quotes. But let's say that this text was in a macro. Then ```%~1``` isn't an argument, since the ```%``` expansion is already over. So if there's a ```FOR``` variable called ```%1```, then ```%~1``` is that variable, without quotes. So, if we name our ```FOR``` variables ```%%0``` to ```%%9```, the text of a function is already a working macro. We don't have to change anything. All we need is something that reads the function from the file, and puts the two loops around it
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+CALL :INLINE MAX LENGTH
+
+CALL :MAX 5 12 result
+ECHO !result!
+
+%$MAX% 5 12 result
+ECHO !result!
+
+SET "text=hello there world"
+%$LENGTH% text size
+ECHO !size!
+
+PAUSE
+EXIT /B
+
+:MAX <a> <b> <return>
+IF %~1 GTR %~2 (
+    SET "%~3=%~1"
+) else (
+    SET "%~3=%~2"
+)
+GOTO :EOF
+
+:LENGTH <variable> <return>
+SET "rest=#!%~1!"
+SET "%~2=0"
+FOR %%N in (4096, 2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1) DO (
+    IF not "!rest:~%%N,1!" == "" (
+        SET /A "%~2+=%%N"
+        SET "rest=!rest:~%%N!"
+    )
+)
+GOTO :EOF
+
+:INLINE <functions>
+(SET LF=^
+%= an empty line =%
+)
+SET "names= %* "
+SET "name="
+
+<"%~f0" (
+    FOR /L %%L in (1, 1, 2000) DO IF not "!names!" == " " (
+        SET "line="
+        SET /P "line="
+        IF defined line (
+            IF not defined name (
+                IF "!line:~0,1!" == ":" (
+                    FOR /F "tokens=1 delims=: " %%F in ("!line!") DO (
+                        IF not "!names: %%F =!" == "!names!" (
+                            SET "name=%%F"
+                            SET "body="
+                        )
+                    )
+                )
+            ) else (
+                IF "!line!" == "GOTO :EOF" (
+                    FOR %%F in (!name!) DO (
+                        SET $%%F=FOR %%N in (1, 2^) DO IF "%%N" == "2" (FOR /F "tokens=1-10" %%0 in (":%%F ^!args^!"^) DO (!LF!!body!^)^) else SET args=
+                        SET "names=!names: %%F = !"
+                    )
+                    SET "name="
+                ) else (
+                    SET "body=!body!!line:%%%%=%%!!LF!"
+                )
+            )
+        )
+    )
+)
+GOTO :EOF
+```
+
+This prints ```12```, ```12``` and ```17```. ```CALL :INLINE MAX LENGTH``` makes ```$MAX``` and ```$LENGTH``` from the functions with those names. After that, you can just change ```CALL :MAX``` to ```%$MAX%```, and you're done. Everything is the same, and you can still ```CALL``` it like before. It reads its own file with ```SET /P``` instead of ```FINDSTR```. It can't have a ```GOTO``` or a label in it though since that's how the script knows the function ends, and it must end with ```GOTO :EOF```, eg an ```EXIT /B``` in the middle would leave your main script, but you can adjust this code to be more flexible. You can't use ```%variables%```, ```%*``` or ```SHIFT``` either, so use ```!variables!``` instead.
 
 ## Metaprogramming
 
