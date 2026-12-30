@@ -302,7 +302,19 @@ SET /A "result=(a=(3), !high(y):y=8! * 10"
 SET /A "result=(a=(3), b=(8), a-((a-b)&(a-b>>31))) * 10"
 ```
 
-The first half ends with an open ```!high(y)```. So after the ```%``` is expanded, the ```:y=8!``` that's left over is exactly what's missing to finish it. You can even use ```FOR``` [modifiers](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/for) to separate arguments. For example, ```%%~nA``` gives you the name of a file, and ```%%~xA``` gives you the extension. It doesn't matter if the file exists. So you can use them to split a parameter at the ```.```
+The first half ends with an open ```!high(y)```. So after the ```%``` is expanded, the ```:y=8!``` that's left over is exactly what's missing to finish it. Tangentially, this sort of "broken" construction can make some really neat looking syntactic sugar. For example, if you don't want to make substring syntax more readable:
+
+
+```Batch
+SET ".first=:~0,1^!"
+SET ".last=:~-1^!"
+SET ".left=:~0,@^!"
+
+SET "name=hello big world"
+ECHO !name%.first% !name%.last% !name%.left:@=5%
+```
+
+You can even use ```FOR``` [modifiers](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/for) to separate arguments. For example, ```%%~nA``` gives you the name of a file, and ```%%~xA``` gives you the extension. It doesn't matter if the file exists. So you can use them to split a parameter at the ```.```
 
 ```Batch
 SET $greet=FOR %%A in ("@") DO ECHO %%~nA and %%~xA
