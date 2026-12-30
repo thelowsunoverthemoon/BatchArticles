@@ -27,6 +27,7 @@ This is the 3rd part of my guide to making games in Batch Script ([part1](https:
   * [Math](#math)
      * [Fixed Point](#fixed-point)
      * [Approximations](#approximations)
+  * [Saving](#saving)
   * [Credits](#credits)
        
 ## Music
@@ -663,6 +664,59 @@ Since it's just one expression instead of a loop, and you can use it inside a ``
 ```Batch
 SET /A "d=%sqrt:N=dx * dx + dy * dy%"
 ```
+
+## Saving
+
+Saving is really easy. You can just ```ECHO``` into a file, then ```SET /P``` to read it. Eg:
+
+```Batch
+(
+    ECHO 1
+    ECHO 2
+)>save.txt
+```
+
+And to read:
+
+```Batch
+(
+    SET /P "hp="
+    SET /P "ad="
+)<save.txt
+```
+
+And you can do all sorts of fancy things to obfuscate it. Whether it's through the save format like doing a cipher, or whatever, at the end of the day it's impossible because ```CMD``` has to interpret those values and in doing so, decipher them as text. That's why none of the Batch to EXE converters work, all they do is save it on ```%TEMP%``` and execute. Other than the actual save format, some have used ```ATTRIB``` to add the hidden file attribute. However, what you can do is use [Alternate Data Streams](https://developer.ibm.com/articles/alternate-data-streams/). It's NTFS file systems only, and they aren't copied (which is honestly perfect since it's a save file) but it's a more obscure way to hide it than ```ATTRIB```. You can still read it with ```DIR /R``` though, but it's harder to write with Notepad. For example, to save it on an ADS called ```level```:
+
+```Batch
+(ECHO %level%)>"%~n0.bat:level"
+```
+
+Then to read, you can either use ```FOR /F```, ```MORE```, or ```SET /P``` since ```TYPE``` doesn't work on ADS:
+
+```Batch
+:: FOR /F
+2>NUL (
+    FOR /F "usebackq tokens=1,2" %%A in ("%~f0:level") DO (
+        SET "level=%%A"
+    )
+)
+
+:: SET /P
+2>NUL (
+    <"%~f0:save" (
+        SET /P "level="
+    )
+)
+
+:: MORE
+2>NUL (
+    FOR /F "delims=" %%A in ('MORE ^<"%~f0:save"') DO (
+        SET "level=%%A"
+    )
+)
+```
+
+I have ```2>NUL``` for the case that the user doesn't have a save file yet to hide the error, so it's assumed you would have defaults in place before this.
 
 ## Credits
 
