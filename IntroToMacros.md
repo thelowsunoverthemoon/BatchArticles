@@ -213,7 +213,15 @@ SET "$area=area=w * h"
 SET /A "w=3, h=4, %$area%"
 ```
 
-I have a more complicated example in my game [Prism Song](https://github.com/thelowsunoverthemoon/Games.bat/blob/main/PrismSong/PrismSong.bat) for a rain particle animation where the parameter controls how much rain is on the screen. Note that this doesn't follow my later convention of prefixing ```$```.
+If the macro is for math, Aacini has a nice [way](https://www.dostips.com/forum/viewtopic.php?f=3&t=6744) of naming them like C style functions:
+
+```Batch
+SET "rand(x)=(^!RANDOM^! * (x) / 32768 + 1)"
+SET /A "dice=%rand(x):x=6% + %rand(x):x=6%"
+ECHO You rolled %dice%
+```
+
+Batch lets you have parentheses in variable names, so that's just what the variable is called, and this is useful later because it provides a naming system for his later techniques, which will be covered. I have a more complicated example in my game [Prism Song](https://github.com/thelowsunoverthemoon/Games.bat/blob/main/PrismSong/PrismSong.bat) for a rain particle animation where the parameter controls how much rain is on the screen. Note that this doesn't follow my later convention of prefixing ```$```.
 
 ```Batch
 SET anim[rain]=SET "par[disp]=^!par[disp]^!%col:c=111;207;242%"%\n%
@@ -229,6 +237,13 @@ FOR /L %%T in (1, 1, @) DO (%\n%
 )
 ```
 
+Since it's all text, the parameter can be anything, even code:
+
+```Batch
+SET $repeat=FOR /L %%N in (1, 1, 3) DO (@)
+%$repeat:@=ECHO hi & ECHO bye%
+```
+
 What about more parameters? Depending on your code, while you can only do one substitution at a time, but you can put more than one thing in it, and let a ```FOR /F``` split it. For example:
 
 ```Batch
@@ -236,7 +251,14 @@ SET $add=FOR /F "tokens=1-3" %%1 in ("@") DO SET /A "%%3=%%1 + %%2"
 %$add:@=3 4 result%
 ```
 
-This is a underrated, since it's both fast and simple. The problem is that you can't use variables inside the arguments. They can be expanded inside the macro, of course, but it loses the flexibility of a normal ```CALL``` where it can take in an arbitrary variable construction or value, whereas for these ones you'll have to choose one interface. Here's one that takes in variable names instead of direct values:
+This is a underrated, since it's both fast and simple. The problem is that, if you want variables inside the arguments, you can only use ```!!``` variables:
+
+```Batch
+SET "a=1"
+%$add:@=!a! 4 result%
+```
+
+This works because the substitution only puts the text ```!a!``` into the macro, and it's expanded later when the ```FOR /F``` runs. ```%variables%``` and ```FOR``` variables don't work though, since the first ```%``` ends the substitution. Variables can be expanded inside the macro, of course, but it loses the flexibility of a normal ```CALL``` where it can take in an arbitrary variable construction or value, whereas for these ones you'll have to choose one interface. Here's one that takes in variable names instead of direct values:
 
 ```Batch
 SET $add=FOR /F "tokens=1-3" %%1 in ("@") DO SET /A "%%3=^!%%1^! + ^!%%2^!"
@@ -254,14 +276,50 @@ SET $area=(%\n%
 %$area:@= w=5, h=2 %
 ```
 
-You might think this is useless since you can just ```SET``` the variables beforehand the same way, but this could potentially save a ```SET /A``` (eg if you're using the same variable name right before you don't have to ```SET```, or if you don't even need to ```SET``` at all). Instead of ```FOR /F``` you can even use ```FOR``` [modifiers](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/for) to separate arguments. For example, ```%%~nA``` gives you the name of a file, and ```%%~xA``` gives you the extension. It doesn't matter if the file exists. So you can use them to split a parameter at the ```.```
+You might think this is useless since you can just ```SET``` the variables beforehand the same way, but this could potentially save a ```SET /A``` (eg if you're using the same variable name right before you don't have to ```SET```, or if you don't even need to ```SET``` at all). ```SET /A``` can do it by itself too. Aacini [found](https://www.dostips.com/forum/viewtopic.php?p=57449#p57449) this one
+
+```Batch
+SET "high(x,y)=(a=x,y, b=(x,y), a-((a-b)&(a-b>>31)))"
+SET /A "result=%high(x,y):x,y=3,8% * 10"
+ECHO %result%
+```
+
+This gets the bigger number, so it prints 80. Here, we replace ```x,y``` as one piece of text, so it starts with ```a=3,8, b=(3,8)```. In ```SET /A```, ```a=3,8``` is two expressions, ```a=3``` and then a lonely ```8```, so ```a``` is 3. But with parentheses, ```(3,8)``` is one expression, and its value is the last thing in it. So ```b``` is 8. You can check that behaviour out by going on the console and just typing ```SET /A (3, 8)``` for example. Aacini also has this absolutely genius alternative for two parameters, which uses both kinds of expansion
+
+```Batch
+SET "high(x,y)=(a=(x), ^!high(y)"
+SET "high(y)=b=(y), a-((a-b)&(a-b>>31)))"
+
+SET /A "result=%high(x,y):x=3%:y=8! * 10"
+ECHO %result%
+```
+
+This looks completely broken. There's a ```%``` that opens and a ```!``` that closes. But if you trace through it it makes sense (each line is the next expansion):
+
+```Batch
+SET /A "result=%high(x,y):x=3%:y=8! * 10"
+SET /A "result=(a=(3), !high(y):y=8! * 10"
+SET /A "result=(a=(3), b=(8), a-((a-b)&(a-b>>31))) * 10"
+```
+
+The first half ends with an open ```!high(y)```. So after the ```%``` is expanded, the ```:y=8!``` that's left over is exactly what's missing to finish it. You can even use ```FOR``` [modifiers](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/for) to separate arguments. For example, ```%%~nA``` gives you the name of a file, and ```%%~xA``` gives you the extension. It doesn't matter if the file exists. So you can use them to split a parameter at the ```.```
 
 ```Batch
 SET $greet=FOR %%A in ("@") DO ECHO %%~nA and %%~xA
 %$greet:@=hello.world%
 ```
 
-But don't actually use this, since ```CMD``` thinks it's a file, it uses extra Windows API calls to look for the file, so do not do this. It's just something interesting.
+But don't actually use this, since ```CMD``` thinks it's a file, it uses extra Windows API calls to look for the file, so do not do this. It's just something interesting. Finally, if you're feeling fancy, you can cut the macro into pieces so each can have an independent variable:
+
+```Batch
+SET "$clamp=(v=@"
+SET "$from=, lo=@"
+SET "$to=, hi=@, v+=(lo-v)&(v-lo>>31), v-=(v-hi)&(hi-v>>31))"
+
+SET "hp=130"
+SET /A "hp=%$clamp:@=hp - 5%%$from:@=0%%$to:@=100%"
+ECHO %hp%
+```
 
 ### Two Loops
 
