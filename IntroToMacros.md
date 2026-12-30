@@ -305,6 +305,55 @@ Box at 2, 1 with size 20 x 3
 Box at 1, 7 with size 10 x 3
 ```
 
+### Arguments First
+
+The two loops are only there because the arguments come last. So what if they come first? dbenham's original version did the same thing, all you need is to cut a ```FOR /F``` in half
+
+```Batch
+SET $with=FOR /F "eol= tokens=1-9" %%1 in ("
+SET $add=^") DO SET /A "%%3=%%1 + %%2"
+
+%$with% 3 4 result %$add%
+```
+There's no loop, no ```IF```, and no ```args``` variable, so it's much simpler. The only downside is that it's more cumbersome to use. The ```eol= ``` is there since ```FOR /F``` skips lines that start with ```;``` by default. And the first quote is escaped as ```^"```, otherwise ```CMD``` thinks that everything after it is inside quotes, and all of your escaping is backwards. So this by itself isn't that useful. However, this method of construction allows to emulate functional programming. For example, if a macro is the second half of a ```FOR /F```, it can also end with the first half of the next one. So the result goes straight into the next macro:
+
+```Batch
+SET $add=^") DO SET /A "_=%%1 + %%2" ^& !$with!^^!_^^!
+SET $mul=^") DO SET /A "_=%%1 * %%2" ^& !$with!^^!_^^!
+SET $do=^") DO
+
+%$with% 3 4 %$add% 10 %$mul% %$do% ECHO %%1
+```
+
+This is ```(3 + 4) * 10```, so it prints 70. ```$add``` leaves 7 as the first argument of whatever is next, so ```$mul``` gets ```7 10```. ```$do``` is the end of the chain, and after it you can put any command, with the result in ```%%1```. If you've ever used a functional language, it's like the pipe operator, for example, in Elixir
+
+```Elixir
+3 |> add(4) |> mul(10) |> IO.puts()
+```
+
+If you think of each macro as a function that takes in a value and gives a value to the next one, then a lot of functional programming works in Batch. For example, map and filter:
+
+```Batch
+SET $range=^") DO FOR /L %%N in (%%1, 1, %%2) DO !$with!%%N
+
+SET $map=^") DO SET /A "_=
+SET $next=^" ^& !$with!^^!_^^!
+
+SET $filter=^") DO IF
+SET $pass=!$with!%%1
+
+%$with% 1 10 %$range% %$map% %%1 * %%1 %$next% %$filter% %%1 GTR 50 %$pass% %$do% ECHO %%1
+```
+
+This takes the numbers from 1 to 10, squares them, only keeps the ones that are greater than 50, and prints ```64```, ```81``` and ```100```. Since they're all variables, you can also compose them, eg:
+
+```Batch
+SET $square=!$map! %%1 * %%1 !$next!
+SET $big=!$filter! %%1 GTR 50 !$pass!
+
+%$with% 1 10 %$range% %$square% %$big% %$do% ECHO %%1
+```
+
 ## Metaprogramming
 
 talk abt the strenghts of codegen n batch, everyghig nis text etc
