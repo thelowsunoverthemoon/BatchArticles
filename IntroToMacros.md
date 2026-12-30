@@ -284,7 +284,7 @@ SET $area=(%\n%
 %$area:@= w=5, h=2 %
 ```
 
-You might think this is useless since you can just ```SET``` the variables beforehand the same way, but this could potentially save a ```SET /A``` (eg if you're using the same variable name right before you don't have to ```SET```, or if you don't even need to ```SET``` at all). ```SET /A``` can do it by itself too. Aacini [found](https://www.dostips.com/forum/viewtopic.php?p=57449#p57449) this one
+You might think this is useless since you can just ```SET``` the variables beforehand the same way, but this could potentially save a ```SET /A``` (eg if you're using the same variable name right before you don't have to ```SET```, or if you don't even need to ```SET``` at all). You can also do default arguments really easily this way, eg ```SET``` them before in the same ```SET /A```. ```SET /A``` can do it by itself too. Aacini [found](https://www.dostips.com/forum/viewtopic.php?p=57449#p57449) this one
 
 ```Batch
 SET "high(x,y)=(a=x,y, b=(x,y), a-((a-b)&(a-b>>31)))"
@@ -333,6 +333,30 @@ SET "s=You have %{%gold * 2%}% coins"
 ECHO !s!
 ```
 
+There's even an extremely ugly way to have more than 2 non-named parameters with substitution (but again I would not recommend, just substitute the actual assignments like ```@=w=1, h=2```), for example with 3 arguments:
+
+```Batch
+SET ",=), _3=_2, _2=_1, _1=("
+SET "volume(x,y,z)=(_1=(x,y,z), _3 * _2 * _1)"
+
+SET /A "size=!volume(x,y,z):x,y,z=2%,%3%,%4! + 1"
+ECHO %size%
+```
+This prints 25. The ```%,%``` are expanded first, and then the ```!``` puts all of it in the function. So it's
+
+```Batch
+(_1=(2), _3=_2, _2=_1, _1=(3), _3=_2, _2=_1, _1=(4), _3 * _2 * _1) + 1
+```
+
+Every ```%,%``` finishes the current number, moves all of them over by one, and starts the next one. If your numbers are small, you can even pack them into one variable with bitshifting
+
+```Batch
+SET ";=))<<10|("
+SET "volume(x,y,z)=(_=(((x,y,z), (_>>20) * (_>>10&1023) * (_&1023))"
+
+SET /A "size=!volume(x,y,z):x,y,z=2%;%3%;%4!"
+ECHO %size%
+```
 
 You can even use ```FOR``` [modifiers](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/for) to separate arguments. For example, ```%%~nA``` gives you the name of a file, and ```%%~xA``` gives you the extension. It doesn't matter if the file exists. So you can use them to split a parameter at the ```.```
 
@@ -352,6 +376,8 @@ SET "hp=130"
 SET /A "hp=%$clamp:@=hp - 5%%$from:@=0%%$to:@=100%"
 ECHO %hp%
 ```
+
+At the end of the day ```FOR /F``` for multiple arguments for substitution is the most flexible and usually the fastest. But again, it depends on the situation.
 
 #### Two Loops
 
