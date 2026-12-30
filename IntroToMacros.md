@@ -487,4 +487,93 @@ This prints ```12```, ```12``` and ```17```. ```CALL :INLINE MAX LENGTH``` makes
 
 ## Metaprogramming
 
-talk abt the strenghts of codegen n batch, everyghig nis text etc
+In my opinion metaprogramming is one of the most powerful aspects of Batch Script because everything is text, so you can observe the state of your own code. This is especially true with macros, because the hard part, getting it into text that you can manipulate, is already done. Thus, you can apply a variety of metaprogramming techniques to macros.
+
+### Code Generation
+
+This is a simplified version of T3RRY's sprite [script](https://discord.com/channels/288498150145261568/1587022671047172127). Since a macro is just text, you can also build one with a loop. Let's say you have 30 sprites, and you want to draw them all with a single ```ECHO```. Normally, you'd have a ```FOR /L``` that goes through each sprite every frame. Instead, run that loop once at the start, and have it write the code
+
+```Batch
+SET "$draw=ECHO "
+FOR /L %%N in (1, 1, 30) DO (
+    SET "$draw=!$draw!%\E%[^!y[%%N]^!;^!x[%%N]^!H^!sprite[%%N]^!"
+)
+```
+
+Assuming that ```\E``` is the escape character, ```$draw``` is now
+
+```Batch
+ECHO ESC[!y[1]!;!x[1]!H!sprite[1]!ESC[!y[2]!;!x[2]!H!sprite[2]!...
+```
+
+Notice the difference between ```!$draw!```, which is expanded now since we're adding to it, and ```^!y[%%N]^!```, which is saved for later. So in the game loop, there's only ```%$draw%```. This is just a fancier form of loop unrolling.
+
+```Batch
+SET "$move=SET /A _=0"
+FOR /L %%N in (1, 1, 30) DO (
+    SET "$move=!$move!, x[%%N]+=v[%%N]"
+)
+```
+
+Here's another example, this time of adding to an arbitrary macro. Let's say you want to know how many times each macro is used. Instead of editing all of them, you can prepend in to a loop:
+
+```Batch
+FOR %%M in ($jump, $move) DO (
+    SET "%%M=SET /A calls[%%M]+=1 & !%%M!"
+)
+```
+
+This puts a counter in front of each macro, and the rest of it stays the same. You still use them like before, even the ones with arguments, since the end of the macro is still the end. When you're done, ```SET calls[``` shows you
+
+```
+calls[$jump]=5
+calls[$move]=4
+```
+
+
+### Dynamic Delayed Expansion
+
+This topic is from the [DosTips thread](https://www.dostips.com/forum/viewtopic.php?f=3&t=10983) by jeb. Most macros need Delayed Expansion. But what if you're writing a macro for other people, and you don't know if they have it on? You could always put a ```SETLOCAL ENABLEDELAYEDEXPANSION``` in it, but ```SETLOCAL``` copies the entire environment, so it's quite slow, so we want the macro to check if it's on, and only use ```SETLOCAL``` if it isn't.
+
+How do you check? With ```!!```, since if Delayed Expansion is on, it's an empty variable, so it disappears. If it's off, it's just two characters. That's why we loop through the possible ```!``` to make sure that, in any environment, we can accurately detect it. The problem is that once the macro has turned it on, you can't check anymore, but you still need to know if you have to use ```ENDLOCAL``` at the end. So you have to save the answer somewhere, and a ```FOR``` variable is perfect for that. The original idea by jeb was:
+
+```Batch
+FOR /F %%! in ("! ^! ^^^!") DO ^
+SET $show=FOR /F "tokens=2" %%E in ("%%!%%! D """) DO FOR %%N in (1 2) DO IF %%N == 2 (%\n%
+    ECHO(%%!args:~1%%!%\n%
+    FOR %%E in (%%~E) DO ENDLOCAL%\n%
+) ELSE (FOR %%E in (%%~E) DO SETLOCAL EnableDelayedExpansion)^&SET args=
+```
+
+The ```FOR /F``` takes the second word of ```!! D ""```. With delayed expansion off, that's ```D```. With it on, the ```!!``` disappears, so it's ```""```. I thought of a fun solution:
+
+```Batch
+FOR /F %%! in ("! ^! ^^^!") DO ^
+SET $show=FOR %%N in (1 2) DO IF %%N == 2 FOR /F "tokens=2-7" %%1 in ("%%!%%! SET REM ENABLEDELAYEDEXPANSION END REM LOCAL") DO (%\n%
+    %%1%%6 %%3%\n%
+    ECHO(%%!args:~1%%!%\n%
+    %%4%%6%\n%
+) ELSE SET args=
+```
+
+With delayed expansion off, ```!!``` is the first word, so ```%%1``` to ```%%6``` are ```SET REM ENABLEDELAYEDEXPANSION END REM LOCAL```. That makes ```%%1%%6 %%3``` into ```SETLOCAL ENABLEDELAYEDEXPANSION```, and ```%%4%%6``` into ```ENDLOCAL```. With it on, ```!!``` disappears and everything shifts by one, so ```%%1``` is ```REM```, ```%%4``` is ```REM```, and ```%%6``` is empty. The lines become ```REM END``` and ```REM```, which do nothing. aGerman simplified it to:
+
+```Batch
+FOR /F %%! in ("! ^! ^^^!") DO ^
+SET $show=FOR %%N in (1 2) DO IF %%N == 2 FOR /F "tokens=2" %%? in ("%%!%%! "" REM=") DO (%\n%
+    %%~?SETLOCAL EnableDelayedExpansion%\n%
+    ECHO(%%!args:~1%%!%\n%
+    %%~?ENDLOCAL%\n%
+) ELSE SET args=
+```
+
+While this is very elegant, it's actually slower (including mine) because the command names come from a FOR variable. Thus, the fastest way by aGerman is to do this, and also the most basic in hindsight:
+
+
+```Batch
+FOR /F %%! in ("! ^! ^^^!") DO ^
+SET $show=FOR /F "tokens=2" %%1 in ("%%!%%! 1 0") DO FOR %%N in (1 2) DO IF %%N == 2 (%\n%
+    ECHO(%%!args:~1%%!%\n%
+    IF %%1 == 1 ENDLOCAL%\n%
+) ELSE (IF %%1 == 1 SETLOCAL EnableDelayedExpansion)^&SET args=
+```
