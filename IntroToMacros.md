@@ -354,6 +354,48 @@ SET $big=!$filter! %%1 GTR 50 !$pass!
 %$with% 1 10 %$range% %$square% %$big% %$do% ECHO %%1
 ```
 
+## Loading Macros
+
+Escaping and all the special rules of macros means it's easy to hit a weird error and just be stuck on it. So we can go one abstraction layer up, and just generate the macros from so format.
+
+### From File
+
+Instead of using ```SET```, we can use write it as normal text somewhere in your file, then read it at the start with ```FINDSTR``` and save it. This is similar to the techniques of using ```FINDSTR``` or ```FIND``` to find lines of bytes in the file, and using ```CERTUTIL``` to decode it into an ```exe```. This is based on T3RRY's [AutoMacro](https://www.dostips.com/forum/viewtopic.php?p=70190), which expands on this idea but has options for arguments, comments, and macros that depend on each other.
+
+
+```Batch
+@ECHO OFF
+SETLOCAL DISABLEDELAYEDEXPANSION
+FOR /F "tokens=1,2* delims=:" %%A in ('FINDSTR /N "^$box:" "%~f0"') DO (
+    SET "$box[%%A]=%%C"
+)
+SETLOCAL ENABLEDELAYEDEXPANSION
+(SET LF=^
+%= an empty line =%
+)
+SET "body="
+FOR /F "tokens=1* delims==" %%A in ('SET $box[') DO (
+    SET "body=!body!!%%A!!LF!"
+)
+SET $box=FOR %%N in (1, 2) DO IF "%%N" == "2" (!LF!!body!) else SET args=
+
+%$box% hello there
+
+PAUSE
+EXIT /B
+
+$box:ECHO +------+ ^& ^| 100%
+$box:FOR %A in (1, 2) DO (
+$box:    ECHO %A !args!
+$box:)
+```
+
+```FINDSTR``` finds each line that starts with ```$box:```. ```/N``` adds the line number, so each line gets its own variable. Then they're joined together with a line feed in between. The first loop has Delayed Expansion off, or else each ```!``` would disappear. There's no ```%\n%```, and no ```^^!```. You write it exactly like you would in the command line, which is why it's ```%A``` and not ```%%A```. The downside is that you lose the dynamic part. Since the text is never parsed, a ```%variable%``` in it is never expanded, so you can't put your screen width or another macro in it anymore.
+
+
+
+### From Function
+
 ## Metaprogramming
 
 talk abt the strenghts of codegen n batch, everyghig nis text etc
