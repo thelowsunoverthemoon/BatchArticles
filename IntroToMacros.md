@@ -197,7 +197,7 @@ Without parameters, the macro is the same as described above. It's simply ```SET
 
 Here's where things get interesting. With parameters, there are many methods to do it based on the circumstance. For example, for math, use substitution inside of a ```SET /A```. On the other hand, based on your code / contract, you can choose from arguments first, substitution with a ```FOR /F```, or the other ones.
 
-#### Subsitution
+#### Substitution
 
 If you only have one parameter, you can use string substitution easily. Pick a character that you don't use in the macro, like ```@```, and replace it
 
@@ -321,7 +321,7 @@ SET /A "hp=%$clamp:@=hp - 5%%$from:@=0%%$to:@=100%"
 ECHO %hp%
 ```
 
-### Two Loops
+#### Two Loops
 
 What if you want it to have the same flexible interface as ```CALL```, eg ```%$show% %hello% !world.%num%!```? The problem is that the arguments come after the macro, and the macro is just text. When it runs, the arguments haven't been reached yet. User jeb [came up with a way](https://www.dostips.com/forum/viewtopic.php?f=3&t=2518) to put the arguments at the end. After some improvements by other people in the thread, it looks like this
 
@@ -363,7 +363,7 @@ Box at 2, 1 with size 20 x 3
 Box at 1, 7 with size 10 x 3
 ```
 
-### Arguments First
+#### Arguments First
 
 The two loops are only there because the arguments come last. So what if they come first? dbenham's original version did the same thing, all you need is to cut a ```FOR /F``` in half
 
