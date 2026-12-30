@@ -577,3 +577,7 @@ SET $show=FOR /F "tokens=2" %%1 in ("%%!%%! 1 0") DO FOR %%N in (1 2) DO IF %%N 
     IF %%1 == 1 ENDLOCAL%\n%
 ) ELSE (IF %%1 == 1 SETLOCAL EnableDelayedExpansion)^&SET args=
 ```
+
+## Credits
+
+Credits to jeb, dbenham, and more for creating the macro techniques. Credits to aGerman and T3RRY for their ideas used in this intro.
