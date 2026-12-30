@@ -197,7 +197,7 @@ Without parameters, the macro is the same as described above. It's simply ```SET
 
 Here's where things get interesting. With parameters, there are many methods to do it based on the circumstance. For example, for math, use substitution inside of a ```SET /A```. On the other hand, based on your code / contract, you can choose from arguments first, substitution with a ```FOR /F```, or the other ones.
 
-### Subsitution
+#### Subsitution
 
 If you only have one parameter, you can use string substitution easily. Pick a character that you don't use in the macro, like ```@```, and replace it
 
