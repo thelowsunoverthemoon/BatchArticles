@@ -251,11 +251,19 @@ SET $add=FOR /F "tokens=1-3" %%1 in ("@") DO SET /A "%%3=%%1 + %%2"
 %$add:@=3 4 result%
 ```
 
-This is a underrated, since it's both fast and simple. The problem is that, if you want variables inside the arguments, you can only use ```!!``` variables:
+This is a underrated, since it's both fast and simple. The problem is that, if you want variables inside the arguments, you can only use ```!!``` variables if enclosing in ```%%````:
 
 ```Batch
 SET "a=1"
 %$add:@=!a! 4 result%
+```
+
+Or if the command is permitted from the table in [Macros in Batch](#macros-in-batch), ```%%``` variables if enclosing in ```!!```:
+
+```Batch
+SET "$square=(@) * (@)"
+SET "hp=7"
+SET /A "a=!$square:@=%hp%!"
 ```
 
 This works because the substitution only puts the text ```!a!``` into the macro, and it's expanded later when the ```FOR /F``` runs. ```%variables%``` and ```FOR``` variables don't work though, since the first ```%``` ends the substitution. Variables can be expanded inside the macro, of course, but it loses the flexibility of a normal ```CALL``` where it can take in an arbitrary variable construction or value, whereas for these ones you'll have to choose one interface. Here's one that takes in variable names instead of direct values:
