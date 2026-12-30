@@ -251,7 +251,7 @@ SET $add=FOR /F "tokens=1-3" %%1 in ("@") DO SET /A "%%3=%%1 + %%2"
 %$add:@=3 4 result%
 ```
 
-This is a underrated, since it's both fast and simple. The problem is that, if you want variables inside the arguments, you can only use ```!!``` variables if enclosing in ```%%````:
+This is a underrated, since it's both fast and simple. The problem is that, if you want variables inside the arguments, you can only use ```!!``` variables if enclosing in ```%%```:
 
 ```Batch
 SET "a=1"
@@ -321,6 +321,18 @@ SET ".left=:~0,@^!"
 SET "name=hello big world"
 ECHO !name%.first% !name%.last% !name%.left:@=5%
 ```
+
+Or Javascript style strings with numbers in it, though this one is less foreign since it just closes a ```SET``` quote.
+
+```Batch
+SET "{=" ^& SET /A "_="
+SET "}=" ^& SET "s=^!s^!^!_^!"
+
+SET "gold=7"
+SET "s=You have %{%gold * 2%}% coins"
+ECHO !s!
+```
+
 
 You can even use ```FOR``` [modifiers](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/for) to separate arguments. For example, ```%%~nA``` gives you the name of a file, and ```%%~xA``` gives you the extension. It doesn't matter if the file exists. So you can use them to split a parameter at the ```.```
 
