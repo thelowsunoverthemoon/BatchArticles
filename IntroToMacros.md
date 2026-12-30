@@ -277,7 +277,17 @@ SET $show=FOR %%N in (1, 2) DO IF "%%N" == "2" (%\n%
 %$show% hello world
 ```
 
-Look at the end of the macro. It's ```SET args=```, so whatever you write after the macro becomes a part of that ```SET```. Then, the loop runs twice. The first time, ```%%N``` is 1, so it runs the ```else```, which saves the arguments. The second time, it runs the actual macro, and now ```!args!``` is there. In other words, the code is written backwards, and the loop is there to run it in the right order. This is the standard way, and it's what you'll see in most scripts. You need Delayed Expansion for it, because of ```!args!```. If you want a macro that also works when it's off, see this [thread](https://www.dostips.com/forum/viewtopic.php?f=3&t=10983) or [Dynamic Delayed Expansion](#dynamic-delayed-expansion) which is based on it. You don't have to end it with something other than ```SET args=```. For example, with ```SET /A```, you get named parameters with default values
+Look at the end of the macro. It's ```SET args=```, so whatever you write after the macro becomes a part of that ```SET```. Then, the loop runs twice. The first time, ```%%N``` is 1, so it runs the ```else```, which saves the arguments. The second time, it runs the actual macro, and now ```!args!``` is there. Eg, expanded, it looks like this when it runs:
+
+```Batch
+FOR %%N in (1, 2) DO IF "%%N" == "2" (
+    FOR /F "tokens=1,2" %%1 in ("!args!") DO (
+        ECHO first: %%1, second: %%2
+    )
+) else SET args=hello world
+```
+
+This is the standard way, and it's what you'll see in most scripts. You need Delayed Expansion for it, because of ```!args!```. If you want a macro that also works when it's off, see this [thread](https://www.dostips.com/forum/viewtopic.php?f=3&t=10983) or [Dynamic Delayed Expansion](#dynamic-delayed-expansion) which is based on it. You don't have to end it with something other than ```SET args=```. For example, with ```SET /A```, you can get named parameters with default values
 
 ```Batch
 SET $box=FOR %%N in (1, 2) DO IF "%%N" == "2" (%\n%
