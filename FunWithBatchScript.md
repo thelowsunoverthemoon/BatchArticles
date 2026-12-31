@@ -2,6 +2,12 @@
 
 Batch Script is fun because there are so many ways to solve problems. There is so much obscure, undocumented, or buggy behaviour that can be used in creative ways, especially due to the way CMD parses Batch Script, even if they are less efficient than their normal counterparts. In this article, I give some interesting examples of this: multiple ways of solving a simple problem.
 
+## Table of Contents
+
+* [Walking a String](#walking-a-string)
+* [Table Slicing](#table-slicing)
+* [Strlen](#strlen)
+  
 ## Walking a String
 
 This was posted by T3RRY on DosTips [here](https://www.dostips.com/forum/viewtopic.php?t=10290&hilit=lowsun). Given a string and a number, print each character of the string up to that number, like this:
@@ -169,7 +175,7 @@ CALL :"~0,1"
 A label ends at a comma, so this jumps to ```:"~0```, which does exist.
 
 
-## Slicing a Table
+## Table Slicing
 
 This one is from [Discord](https://discord.com/channels/288498150145261568/288498150145261568/1530328273383329972). Say that you have a lookup table inside of a single variable, where each entry has an index and a value. How do you get only a part of it, eg entries 2 to 4?
 
