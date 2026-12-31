@@ -185,7 +185,7 @@ should give
 
 ### The Normal Way
 
-**Author**: Lowsun
+**Author**: Community
 
 ```Batch
 @ECHO OFF
@@ -315,6 +315,156 @@ FOR /F "tokens=1 delims=`" %%G in ("!source:*id`=!") DO SET "lookup=%%G"
 
 ## Strlen
 
+How about something basic like getting the string length? This is from the DosTips thread, [strLen boosted](https://www.dostips.com/forum/viewtopic.php?t=1429).
 
-strlen
+### Looping
+
+**Author**: Community
+
+The obvious way is to cut off one character at a time until there's nothing left.
+
+```Batch
+SET "s=!str!"
+SET "len=0"
+:NEXT
+IF defined s (
+    SET "s=!s:~1!"
+    SET /A "len+=1"
+    GOTO :NEXT
+)
+```
+
+It works, but it's slow. Also, ```GOTO``` has to search the file for the label every time.
+
+### FOR Modifier
+
+**Author**: Community
+
+```Batch
+>len.tmp ECHO(!str!
+FOR %%A in (len.tmp) DO (
+    SET /A "len=%%~zA - 2"
+)
+```
+
+Windows already knows the size of a file with the ```FOR``` modifier ```%%~z```. The 2 is for the new line at the end. The downside is that it counts bytes and it creates a temp file.
+
+### Binary Search
+
+**Author**: jeb
+
+```Batch
+SET "s=!str!#"
+SET "len=0"
+FOR %%P in (4096 2048 1024 512 256 128 64 32 16 8 4 2 1) DO (
+    IF "!s:~%%P,1!" NEQ "" (
+        SET /A "len+=%%P"
+        SET "s=!s:~%%P!"
+    )
+)
+```
+
+Instead of checking every character, it asks if the string is longer than 4096. If it is, then it adds 4096 to the length and cuts that part off. Then 2048, then 1024, and so on. So it always takes 13 steps, no matter how long the string is. The ```#``` is there so that the string is never empty. It's just a classic form of binary search.
+
+### Dipstick
+
+**Author**: Aacini, jeb
+
+But for short strings, you don't need a loop, jeb utilized the dipstick meethod:
+
+```Batch
+SET "s=!str!FEDCBA9876543210"
+SET /A "len=0x!s:~15,1!"
+```
+
+If you add ```FEDCBA9876543210``` to the end of the string, then the string pushes it to the right. So the 16th character tells you how far it was pushed, which is the length. With ```Hello``` you get
+
+```
+HelloFEDCBA9876543210
+               ^
+```
+
+which is ```5```. It only works up to 15 characters though, since a hexadecimal digit can only go up to F. So how do you do it for long strings? Aacini's idea is to use the same trick three times. If you only take every 256th character of the string, you get a much shorter one, and the length of that is how many blocks of 256 there are.
+
+```Batch
+SET "s=!str!#"
+SET "len=0"
+IF not "!s:~4096,1!" == "" (
+    SET "s=!s:~4096!"
+    SET "len=4096"
+)
+
+SET "t=!s:~3840,1!!s:~3584,1!!s:~3328,1!!s:~3072,1!!s:~2816,1!!s:~2560,1!!s:~2304,1!!s:~2048,1!!s:~1792,1!!s:~1536,1!!s:~1280,1!!s:~1024,1!!s:~768,1!!s:~512,1!!s:~256,1!FEDCBA9876543210"
+SET /A "n=0x!t:~15,1! * 256", "len+=n"
+FOR %%N in (!n!) DO SET "s=!s:~%%N!"
+
+SET "t=!s:~240,1!!s:~224,1!!s:~208,1!!s:~192,1!!s:~176,1!!s:~160,1!!s:~144,1!!s:~128,1!!s:~112,1!!s:~96,1!!s:~80,1!!s:~64,1!!s:~48,1!!s:~32,1!!s:~16,1!FEDCBA9876543210"
+SET /A "n=0x!t:~15,1! * 16", "len+=n"
+FOR %%N in (!n!) DO SET "s=!s:~%%N!FEDCBA9876543210"
+
+SET /A "len+=0x!s:~16,1!"
+```
+
+### FOR /F
+
+**Author**: aGerman
+
+aGerman made a macro out of it and used Aacini's idea, but without any variables, as ```FOR /F``` can do the pushing instead
+
+```Batch
+FOR /F "tokens=5 delims=|" %%A in ("X|!str:~2,1!|!str:~1,1!|!str:~0,1!|3|2|1|0") DO (
+    SET "len=%%A"
+)
+```
+
+This small version works for up to 3 characters. Say the string is ```ab```. Then, what ```FOR /F``` gets is
+
+```
+X||b|a|3|2|1|0
+```
+
+```FOR /F``` treats many delimiters in a row as one, so the missing character is just skipped. So every character that exists pushes the list to the right by one token, and the 5th token is ```2```. The ```X``` is there so that the line never starts with a ```;```, or else ```FOR /F``` would skip it.
+```Batch
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+:initStrLen
+:: Computes the number of resulting UTF-16 code units in a string.
+:: %strLen% str [len]
+::   str - [ByRef In] Name of the variable containing the string to be measured.
+::   len - [ByRef Out, Optional] Name of the variable that receives the measured
+::         length. If omitted, the result is assigned to variable len.
+::   Variable names must be passed unquoted.
+:: Strings of up to 8191 characters are supported.
+      %== ! -> exclamation mark, # -> caret ==%     FOR /F "TOKENS=1-3" %%! IN (
+                                                        "! ! ^ ^^^! . ^!=^!^^^^"
+      %== _ -> Unit Separtor (ASCII 31) ==%                 ) DO FOR /F %%_ IN (
+                                  'FORFILES.EXE /P "%__APPDIR__%." /M "CMD.EXE"^
+                                                /C "CMD.EXE /Q /D /C ECHO(0x1F"'
+                                         ) DO FOR %%H IN (FEDCBA9876543210) DO ^
+set strLen=^
+%==% for /f %%? in ("%%! '") do for %%. in (1 2) do if %%.==2^
+%=  =% for /f "tokens=1,2" %%1 in ("%%!$args%%! len") do^
+%=    =% if not defined %%1 ((if %%? lss ' endlocal)^&set /a %%2=0)^
+%=    =% else for /f "tokens=5,9,13,17 delims=%%_" %%4 in (^"^
+%=     =%X%%_%%!%%1:~2047,1%%!%%_%%!%%1:~4095,1%%!%%_%%!%%1:~6143,1%%!%%_^
+%=     =%17%%_13%%_7%%_3%%_16%%_12%%_6%%_2%%_^
+%=     =%15%%_11%%_5%%_1%%_14%%_10%%_4%%_0^"^
+%=    =% ) do for /f "tokens=9 delims=%%_" %%3 in (^"^
+%=     =%X%%_%%!%%1:~0%%7777,1%%!%%_%%!%%1:~0%%7377,1%%!%%_^
+%=     =%%%!%%1:~0%%6777,1%%!%%_%%!%%1:~0%%6377,1%%!%%_^
+%=     =%%%!%%1:~0%%5777,1%%!%%_%%!%%1:~0%%5377,1%%!%%_%%!%%1:~0%%4377,1%%!%%_^
+%=     =%%%44%%_%%40%%_%%54%%_%%50%%_%%64%%_%%60%%_%%74%%_%%70^"^
+%=    =% ) do set $=%%!%%1:~0%%300%%!^
+%=     =%%%H%%H%%H%%H%%H%%H%%H%%H%%H%%H%%H%%H%%H%%H%%H%%H^
+%=     =%FFFFFFFFFFFFFFFFEEEEEEEEEEEEEEEEDDDDDDDDDDDDDDDDCCCCCCCCCCCCCCCC^
+%=     =%BBBBBBBBBBBBBBBBAAAAAAAAAAAAAAAA99999999999999998888888888888888^
+%=     =%7777777777777777666666666666666655555555555555554444444444444444^
+%=     =%3333333333333333222222222222222211111111111111110000000000000000^&^
+%=    =% for %%- in (0%%300+0x0%%!$:~511%%#,1%%!%%!$:~255%%#,1%%!) do^
+%=      =% ((if %%? lss ' endlocal)^&set /a %%2=%%-)^
+%==% else (if %%? gtr ' setlocal enabledelayedexpansion)^&set $args=
+goto :eof
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+```
+
+It looks scary, but a lot of it is just formatting. All of the ```%=   =%``` are variables that don't exist, so they turn into nothing. As well, ```%%!``` is a ```!```, ```%%#``` is a ```^``` and ```%%_``` is the delimiter, so that you can define the macro with Delayed Expansion on or off. See [here](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/IntroToMacros.md#dynamic-delayed-expansion) for more info on this. The first big ```FOR /F``` finds which block of 2048 the string ends in. The second one finds which block of 256 it ends in. ```%%3``` has the first two digits of that, but in octal (base 8). If the offset in ```!str:~offset,1!``` starts with a 0, then CMD reads it as octal, and 256 is ```0400```. So you can just write the digits next to each other, like ```0%%300```, and there's no math needed. For the last 255 characters, it uses the dipstick. The table is 16 times ```FEDCBA9876543210``` (that's ```%%H```), and then 16 of each digit. So the character at 255 is the last digit of the length, and the one at 511 is the first digit, both in hexadecimal.
 
