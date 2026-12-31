@@ -289,6 +289,30 @@ SET /A cur=0,s=5,c=6,cur+=1
 
 So how does it stop? If an ```IF``` doesn't have parentheses, then everything after it on the line belongs to it, including all of the ```&```s. So each entry is inside of the ```IF``` of the one before. Once ```cur``` reaches ```length```, the whole rest of the line is skipped. There are some things to be careful of thouguh. The code only runs when there's a ```#```, so to get the last entry, you need something at the end of the list, like ```#END```. As well, a line can only be 8191 characters, so it only works for around 90 entries after the one you start from.
 
+### FOR /F
+
+**Author**: T3RRY
+
+
+Both of the ones above have the same problem, in that they don't work inside of a code block, since all of the percent variables in there are expanded before any of it runs.
+
+```Batch
+SET lookup=`aaa b`cccc dddd`ee fff`gg hh`i j`k l`m n`
+
+FOR /F "tokens=6* delims=`" %%A in ("!lookup!") DO SET "result=!lookup:%%A`%%B=!"
+FOR /F "tokens=3* delims=`" %%A in ("!result!") DO SET "result=%%A`%%B"
+SET result="!result:`=" "!
+SET result=!result:~0,-2!
+
+ECHO !result!
+```
+
+It doesn't even need the indexes in the table. First, ```tokens=6*``` splits the table at every `` ` ``, and puts the 6th entry into ```%%A```, and everything after it into ```%%B```. That's the part we don't want, so it's removed by replacing it with nothing. Then, ```tokens=3*``` does the same thing from the other side: it gets the 3rd entry and everything after it, which is exactly what we want to keep. This is the one that you should probably use. The only downside is that the indexes can't be ```!variables!```, since ```FOR /F``` doesn't allow that in its options. Tangentially, if you only need one entry, you can just do this. It removes everything up to the id, and then ```FOR /F``` takes everything up to the next `` ` ``. So if ```source``` is ``a`one`b`two` ``, then searching for ```b``` gives ```two```, which makes it a really easy dictionary.
+
+```Batch
+FOR /F "tokens=1 delims=`" %%G in ("!source:*id`=!") DO SET "lookup=%%G"
+```
+
 ## Strlen
 
 
