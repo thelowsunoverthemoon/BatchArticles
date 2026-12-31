@@ -170,7 +170,124 @@ A label ends at a comma, so this jumps to ```:"~0```, which does exist.
 
 
 ## Slicing a Table
-https://discord.com/channels/288498150145261568/288498150145261568/1530328273383329972
+
+This one is from [Discord](https://discord.com/channels/288498150145261568/288498150145261568/1530328273383329972). Say that you have a lookup table inside of a single variable, where each entry has an index and a value. How do you get only a part of it, eg entries 2 to 4?
+
+```
+0 "aaa b", 1 "cccc dddd", 2 "ee fff", 3 "gg hh", 4 "i j", 5 "k l", 6 "m n"
+```
+
+should give
+
+```
+"ee fff" "gg hh" "i j"
+```
+
+### The Normal Way
+
+**Author**: Lowsun
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET lookup="aaa b", "cccc dddd", "ee fff", "gg hh", "i j", "k l", "m n"
+SET "first=2"
+SET "last=4"
+
+SET "cur=0"
+FOR %%A in (!lookup!) DO (
+    IF !cur! GEQ !first! IF !cur! LEQ !last! (
+        SET result=!result! %%A
+    )
+    SET /A "cur+=1"
+)
+
+ECHO !result!
+PAUSE
+```
+
+This goes over the whole table with a ```FOR```, and counts the entries with ```cur```. If it's between ```first``` and ```last```, then the entry gets added to ```result```. We don't need the indexes in the table, since the count is already the index. The problem is that it has to look at every entry, even if you only want three of them. 
+
+### Deleting Text With !
+
+**Author**: Grub4K
+
+```Batch
+@ECHO OFF
+SETLOCAL DISABLEDELAYEDEXPANSION
+SET "lookup="0"aaa b"1"cccc dddd"2"ee fff"3"gg hh"4"i j"5"k l"6"m n""
+SETLOCAL ENABLEDELAYEDEXPANSION
+
+SET "result=!lookup:*"2"=!"
+SET "result=%result:"5"=!%!"
+SET "result="%result:"="! "%""
+
+ECHO !result!
+PAUSE
+```
+
+ To cut off the start, it uses ```!lookup:*"2"=!```. A ```*``` at the start means everything up to and including that text, so everything before entry 2 is gone. The problem is the end, since there's no way to do ```"5"*```.
+
+```Batch
+SET "result=%result:"5"=!%!"
+```
+
+Remember that percent variables are expanded first, and delayed expansion comes after. So first, the ```"5"``` gets replaced with a ```!```, and there's another ```!``` at the end of the line. After this step, ```result``` is being set to
+
+```
+ee fff"3"gg hh"4"i j!k l"6"m n"!
+                    ^^^^^^^^^^^^
+```
+
+Now, when delayed expansion runs, it sees a "variable" with the name ```k l"6"m n"```. Of course, that doesn't exist, so it expands to nothing. It deletes text by turning it into the name of a variable. The last ```SET``` uses the same trick again to remove the indexes. It replaces every ```"``` with ```"! "```, which gives
+
+```
+"ee fff"! "3"! "gg hh"! "4"! "i j"
+        ^^^^^^        ^^^^^^
+```
+
+So this time, the "variables" are ``` "3"``` and ``` "4"```, and the spaces are already in the right place.
+
+### Command Substitution
+
+**Author**: Lowsun
+
+When you replace text in a variable, the new text can have anything in it, even commands. So if you replace the character between the entries with ```&``` and some code, you can "unroll" the loop.
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET "list=#0,s=1,c=2#1,s=3,c=4#2,s=5,c=6#3,s=7,c=8#4,s=9,c=10#5,s=11,c=12#6,s=13,c=14"
+SET "index=2"
+SET "length=3"
+
+FOR %%I in (!index!) DO SET "list=!list:*#%%I,=!"
+SET /A cur=0,%list:#=,cur+=1&SET output=!output! "!s! !c!"&IF not "!cur!" == "!length!" SET /A%
+
+ECHO Steps taken: !cur!
+ECHO Output: !output!
+PAUSE
+```
+
+which outputs
+
+```
+Steps taken: 3
+Output:  "5 6" "7 8" "9 10"
+```
+
+Each entry is something that ```SET /A``` can run directly, eg ```s=5,c=6```, so there's no need to split anything. The first line cuts off the start, like before. The ```FOR``` is only there because you can't put an ```!index!``` inside of another ```!list!```, and the comma is so that ```#1``` doesn't also find ```#10```. Then, the second line replaces each ```#```. After cmd expands it, this is what it runs (I added the new lines)
+
+```Batch
+SET /A cur=0,s=5,c=6,cur+=1
+&SET output=!output! "!s! !c!"
+&IF not "!cur!" == "!length!" SET /A3,s=7,c=8,cur+=1
+&SET output=!output! "!s! !c!"
+&IF not "!cur!" == "!length!" SET /A4,s=9,c=10,cur+=1
+...
+```
+
+So how does it stop? If an ```IF``` doesn't have parentheses, then everything after it on the line belongs to it, including all of the ```&```s. So each entry is inside of the ```IF``` of the one before. Once ```cur``` reaches ```length```, the whole rest of the line is skipped. There are some things to be careful of thouguh. The code only runs when there's a ```#```, so to get the last entry, you need something at the end of the list, like ```#END```. As well, a line can only be 8191 characters, so it only works for around 90 entries after the one you start from.
 
 ## Strlen
 
