@@ -23,7 +23,9 @@ It also has to stop if the string is shorter than the number. The catch is that 
 * ```FOR```
 * Delayed Expansion
 
-### aGerman
+### CMD /U
+
+**Author**: aGerman
 
 ```Batch
 @echo off &setlocal
@@ -45,7 +47,9 @@ a 00 b 00 c 00
 When ```FIND``` reads this from a pipe, it treats that 0 as the end of a line. So ```FIND /V ""```, which normally prints every line, now prints every character on its own line. Finally, ```FINDSTR /N "^"``` matches every line and puts the line number in front. The output is slightly different unfortunately.
 
 
-### Sintrode
+### Substrings and ERRORLEVEL
+
+**Author**: Sintrode
 
 ```Batch
 @echo off
@@ -82,7 +86,9 @@ For the numbers, it uses the fact that anything divided by itself is 1. ```NUMBE
 
 
 
-### T3RRY
+### Substrings and SET /A
+
+**Author**: T3RRY
 
 ```Batch
 @Echo off & Setlocal
@@ -109,7 +115,9 @@ Endlocal
 This gets 0 from a variable that doesn't exist, since ```SET /A``` treats those as 0. Then it gets 1 in a really clever way. If ```zero``` is 0, then ```%zero%xa``` is ```0xa```, which is 10 in hexadecimal. So it's just 10 / 10, and it doesn't depend on any system variables. To stop, it uses another error: division by zero. ```one / (stop - index)``` works fine until ```index``` is the same as ```stop```. Then ```SET /A``` fails, so nothing after the ```&&``` runs, including the ```GOTO :loop```. ```SET character``` does the same for the end of the string, like above. It also has a neat way to print. Normally, ```SET /A``` doesn't print anything in a Batch file. But if you run it with ```CMD /C```, it prints the result, without a new line. So ```CMD /C SET /A one + index``` prints the index starting from 1, and then ```ECHO``` prints the rest on the same line.
 
 
-### Lowsun
+### Substrings and Temp File
+
+**Author**: Lowsun
 
 ```Batch
 @ECHO OFF
@@ -128,8 +136,8 @@ CALL SET "str=%%str:~,%max%%%"
     ECHO :"~%z%
     ECHO PAUSE
     ECHO EXIT
-)>TEMPCALLCHALL.bat
-CALL TEMPCALLCHALL.bat
+)>"%TEMP%/CALLCHALL.bat"
+CALL "%TEMP%/CALLCHALL.bat"
 ```
 
 This one writes another Batch file and then runs it. If your string is ```abc``` and the number is ```2```, it looks like this:
