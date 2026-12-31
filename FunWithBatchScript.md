@@ -132,7 +132,7 @@ CALL SET "str=%%str:~,%max%%%"
 CALL TEMPCALLCHALL.bat
 ```
 
-Lowsun's writes another Batch file and then runs it. If your string is ```abc``` and the number is ```2```, it looks like this:
+This one writes another Batch file and then runs it. If your string is ```abc``` and the number is ```2```, it looks like this:
 
 ```Batch
 :LOOP
