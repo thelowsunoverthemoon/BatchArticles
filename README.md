@@ -50,4 +50,5 @@ A lot of knowledge on Batch Script is buried away in old Google Groups or forums
 * RUNDLL32 command: https://ss64.com/nt/rundll32.html
 * WAITFOR command: https://ss64.com/nt/waitfor.html
 * CSCRIPT / WSCRIPT command: https://ss64.com/vb/cscript.html
+* MSHTA command: https://lolbas-project.github.io/lolbas/Binaries/Mshta/
 * Interesting Scripts: https://www.dostips.com/forum/viewtopic.php?f=3&t=11243, https://www.dostips.com/forum/viewtopic.php?f=3&t=1429&p=71497&hilit=break#p71497, https://www.dostips.com/forum/viewtopic.php?f=3&t=4923&p=67852&hilit=aacini#p67852, https://www.dostips.com/forum/viewtopic.php?f=3&t=3381&p=21402&hilit=matrix#p21402
