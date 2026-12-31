@@ -236,20 +236,13 @@ FOR /L %%# in () DO (
 )
 ```
 
- ```%TIME%``` looks like ```13:05:09.27```, which is hours, minutes, seconds and hundredths of a second. The ```FOR /F``` splits it on ```:```, ```.``` and ```,``` into ```%%A``` to ```%%D```. The comma is there because in some regions, the decimal separator is a comma (```13:05:09,27```). And ```!TIME: =0!``` is there because before 10 AM, the hour has a leading space instead of a zero (``` 9:05:09.27```), which would mess up the tokens. Then we want the time in hundredths of a second since midnight, which would be:
+ ```%TIME%``` looks like ```13:05:09.27```, which is hours, minutes, seconds and hundredths of a second. The ```FOR /F``` splits it on ```:```, ```.``` and ```,``` into ```%%A``` to ```%%D```. The comma is there because in some regions, the decimal separator is a comma (```13:05:09,27```). And ```!TIME: =0!``` is there because before 10 AM, the hour has a leading space instead of a zero (``` 9:05:09.27```). Then we want the time in hundredths of a second since midnight, which would be:
 
 ```
 ((hours * 60 + minutes) * 60 + seconds) * 100 + hundredths
 ```
 
-The problem is ```09```. In ```SET /A```, any number that starts with ```0``` is octal, so ```08``` and ```09``` aren't valid numbers at all, and ```SET /A "x=08"``` gives you:
-
-```
-Invalid number.  Numeric constants are either decimal (17),
-hexadecimal (0x11), or octal (021).
-```
-
-That's why each part has a ```1``` in front of it: ```1%%A``` turns ```09``` into ```109```, which is a normal number. But now every part is 100 too big, so the ```36610100``` at the end takes those extra 100s back out:
+The problem is ```09```. In ```SET /A```, any number that starts with ```0``` is octal, which is why each part has a ```1``` in front of it: ```1%%A``` turns ```09``` into ```109```, which is a normal number, so to account for that the ```36610100``` at the end takes those extra 100s back out:
 
 ```
 ((100 * 60 + 100) * 60 + 100) * 100 + 100 = 36610100
