@@ -4,16 +4,16 @@ Batch Script is fun because there are so many ways to solve problems. There is s
 
 ## Table of Contents
 
-* [Walking a String](#walking-a-string)
-  * [CMD /U](#cmd-u)
-  * [Substrings and ERRORLEVEL](#substrings-and-errorlevel)
-  * [Substrings and SET /A](#substrings-and-set-a)
-  * [Substrings and Temp File](#substrings-and-temp-file)
 * [Table Slicing](#table-slicing)
   * [The Normal Way](#the-normal-way)
   * [Deleting Text With !](#deleting-text-with-)
   * [Command Substitution](#command-substitution)
   * [FOR /F](#for-f)
+* [Walking a String](#walking-a-string)
+  * [CMD /U](#cmd-u)
+  * [Substrings and ERRORLEVEL](#substrings-and-errorlevel)
+  * [Substrings and SET /A](#substrings-and-set-a)
+  * [Substrings and Temp File](#substrings-and-temp-file)
 * [Strlen](#strlen)
   * [Looping](#looping)
   * [FOR Modifier](#for-modifier)
@@ -22,6 +22,152 @@ Batch Script is fun because there are so many ways to solve problems. There is s
   * [FOR /F](#for-f-1)
   * [Unfinished Macro](#unfinished-macro)
   
+
+
+## Table Slicing
+
+This one is from [Discord](https://discord.com/channels/288498150145261568/288498150145261568/1530328273383329972). Say that you have a lookup table inside of a single variable, where each entry has an index and a value. How do you get only a part of it, eg entries 2 to 4?
+
+```
+0 "aaa b", 1 "cccc dddd", 2 "ee fff", 3 "gg hh", 4 "i j", 5 "k l", 6 "m n"
+```
+
+should give
+
+```
+"ee fff" "gg hh" "i j"
+```
+
+### The Normal Way
+
+**Author**: Community
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET lookup="aaa b", "cccc dddd", "ee fff", "gg hh", "i j", "k l", "m n"
+SET "first=2"
+SET "last=4"
+
+SET "cur=0"
+FOR %%A in (!lookup!) DO (
+    IF !cur! GEQ !first! IF !cur! LEQ !last! (
+        SET result=!result! %%A
+    )
+    SET /A "cur+=1"
+)
+
+ECHO !result!
+PAUSE
+```
+
+This goes over the whole table with a ```FOR```, and counts the entries with ```cur```. If it's between ```first``` and ```last```, then the entry gets added to ```result```. We don't need the indexes in the table, since the count is already the index. The problem is that it has to look at every entry, even if you only want three of them. 
+
+### Deleting Text With !
+
+**Author**: Grub4K
+
+```Batch
+@ECHO OFF
+SETLOCAL DISABLEDELAYEDEXPANSION
+SET "lookup="0"aaa b"1"cccc dddd"2"ee fff"3"gg hh"4"i j"5"k l"6"m n""
+SETLOCAL ENABLEDELAYEDEXPANSION
+
+SET "result=!lookup:*"2"=!"
+SET "result=%result:"5"=!%!"
+SET "result="%result:"="! "%""
+
+ECHO !result!
+PAUSE
+```
+
+ To cut off the start, it uses ```!lookup:*"2"=!```. A ```*``` at the start means everything up to and including that text, so everything before entry 2 is gone. The problem is the end, since there's no way to do ```"5"*```.
+
+```Batch
+SET "result=%result:"5"=!%!"
+```
+
+Remember that percent variables are expanded first, and delayed expansion comes after. So first, the ```"5"``` gets replaced with a ```!```, and there's another ```!``` at the end of the line. After this step, ```result``` is being set to
+
+```
+ee fff"3"gg hh"4"i j!k l"6"m n"!
+                    ^^^^^^^^^^^^
+```
+
+Now, when delayed expansion runs, it sees a "variable" with the name ```k l"6"m n"```. Of course, that doesn't exist, so it expands to nothing. It deletes text by turning it into the name of a variable. The last ```SET``` uses the same trick again to remove the indexes. It replaces every ```"``` with ```"! "```, which gives
+
+```
+"ee fff"! "3"! "gg hh"! "4"! "i j"
+        ^^^^^^        ^^^^^^
+```
+
+So this time, the "variables" are ``` "3"``` and ``` "4"```, and the spaces are already in the right place.
+
+### Command Substitution
+
+**Author**: Lowsun
+
+When you replace text in a variable, the new text can have anything in it, even commands. So if you replace the character between the entries with ```&``` and some code, you can "unroll" the loop.
+
+```Batch
+@ECHO OFF
+SETLOCAL ENABLEDELAYEDEXPANSION
+SET "list=#0,s=1,c=2#1,s=3,c=4#2,s=5,c=6#3,s=7,c=8#4,s=9,c=10#5,s=11,c=12#6,s=13,c=14"
+SET "index=2"
+SET "length=3"
+
+FOR %%I in (!index!) DO SET "list=!list:*#%%I,=!"
+SET /A cur=0,%list:#=,cur+=1&SET output=!output! "!s! !c!"&IF not "!cur!" == "!length!" SET /A%
+
+ECHO Steps taken: !cur!
+ECHO Output: !output!
+PAUSE
+```
+
+which outputs
+
+```
+Steps taken: 3
+Output:  "5 6" "7 8" "9 10"
+```
+
+Each entry is something that ```SET /A``` can run directly, eg ```s=5,c=6```, so there's no need to split anything. The first line cuts off the start, like before. The ```FOR``` is only there because you can't put an ```!index!``` inside of another ```!list!```, and the comma is so that ```#1``` doesn't also find ```#10```. Then, the second line replaces each ```#```. After cmd expands it, this is what it runs (I added the new lines)
+
+```Batch
+SET /A cur=0,s=5,c=6,cur+=1
+&SET output=!output! "!s! !c!"
+&IF not "!cur!" == "!length!" SET /A3,s=7,c=8,cur+=1
+&SET output=!output! "!s! !c!"
+&IF not "!cur!" == "!length!" SET /A4,s=9,c=10,cur+=1
+...
+```
+
+So how does it stop? If an ```IF``` doesn't have parentheses, then everything after it on the line belongs to it, including all of the ```&```s. So each entry is inside of the ```IF``` of the one before. Once ```cur``` reaches ```length```, the whole rest of the line is skipped. There are some things to be careful of thouguh. The code only runs when there's a ```#```, so to get the last entry, you need something at the end of the list, like ```#END```. As well, a line can only be 8191 characters, so it only works for around 90 entries after the one you start from.
+
+### FOR /F
+
+**Author**: T3RRY
+
+
+Both of the ones above have the same problem, in that they don't work inside of a code block, since all of the percent variables in there are expanded before any of it runs.
+
+```Batch
+SET lookup=`aaa b`cccc dddd`ee fff`gg hh`i j`k l`m n`
+
+FOR /F "tokens=6* delims=`" %%A in ("!lookup!") DO SET "result=!lookup:%%A`%%B=!"
+FOR /F "tokens=3* delims=`" %%A in ("!result!") DO SET "result=%%A`%%B"
+SET result="!result:`=" "!
+SET result=!result:~0,-2!
+
+ECHO !result!
+```
+
+It doesn't even need the indexes in the table. First, ```tokens=6*``` splits the table at every `` ` ``, and puts the 6th entry into ```%%A```, and everything after it into ```%%B```. That's the part we don't want, so it's removed by replacing it with nothing. Then, ```tokens=3*``` does the same thing from the other side: it gets the 3rd entry and everything after it, which is exactly what we want to keep. This is the one that you should probably use. The only downside is that the indexes can't be ```!variables!```, since ```FOR /F``` doesn't allow that in its options. Tangentially, if you only need one entry, you can just do this. It removes everything up to the id, and then ```FOR /F``` takes everything up to the next `` ` ``. So if ```source``` is ``a`one`b`two` ``, then searching for ```b``` gives ```two```, which makes it a really easy dictionary.
+
+```Batch
+FOR /F "tokens=1 delims=`" %%G in ("!source:*id`=!") DO SET "lookup=%%G"
+```
+
 ## Walking a String
 
 This was posted by T3RRY on DosTips [here](https://www.dostips.com/forum/viewtopic.php?t=10290&hilit=lowsun). Given a string and a number, print each character of the string up to that number, like this:
@@ -188,150 +334,6 @@ CALL :"~0,1"
 
 A label ends at a comma, so this jumps to ```:"~0```, which does exist.
 
-
-## Table Slicing
-
-This one is from [Discord](https://discord.com/channels/288498150145261568/288498150145261568/1530328273383329972). Say that you have a lookup table inside of a single variable, where each entry has an index and a value. How do you get only a part of it, eg entries 2 to 4?
-
-```
-0 "aaa b", 1 "cccc dddd", 2 "ee fff", 3 "gg hh", 4 "i j", 5 "k l", 6 "m n"
-```
-
-should give
-
-```
-"ee fff" "gg hh" "i j"
-```
-
-### The Normal Way
-
-**Author**: Community
-
-```Batch
-@ECHO OFF
-SETLOCAL ENABLEDELAYEDEXPANSION
-SET lookup="aaa b", "cccc dddd", "ee fff", "gg hh", "i j", "k l", "m n"
-SET "first=2"
-SET "last=4"
-
-SET "cur=0"
-FOR %%A in (!lookup!) DO (
-    IF !cur! GEQ !first! IF !cur! LEQ !last! (
-        SET result=!result! %%A
-    )
-    SET /A "cur+=1"
-)
-
-ECHO !result!
-PAUSE
-```
-
-This goes over the whole table with a ```FOR```, and counts the entries with ```cur```. If it's between ```first``` and ```last```, then the entry gets added to ```result```. We don't need the indexes in the table, since the count is already the index. The problem is that it has to look at every entry, even if you only want three of them. 
-
-### Deleting Text With !
-
-**Author**: Grub4K
-
-```Batch
-@ECHO OFF
-SETLOCAL DISABLEDELAYEDEXPANSION
-SET "lookup="0"aaa b"1"cccc dddd"2"ee fff"3"gg hh"4"i j"5"k l"6"m n""
-SETLOCAL ENABLEDELAYEDEXPANSION
-
-SET "result=!lookup:*"2"=!"
-SET "result=%result:"5"=!%!"
-SET "result="%result:"="! "%""
-
-ECHO !result!
-PAUSE
-```
-
- To cut off the start, it uses ```!lookup:*"2"=!```. A ```*``` at the start means everything up to and including that text, so everything before entry 2 is gone. The problem is the end, since there's no way to do ```"5"*```.
-
-```Batch
-SET "result=%result:"5"=!%!"
-```
-
-Remember that percent variables are expanded first, and delayed expansion comes after. So first, the ```"5"``` gets replaced with a ```!```, and there's another ```!``` at the end of the line. After this step, ```result``` is being set to
-
-```
-ee fff"3"gg hh"4"i j!k l"6"m n"!
-                    ^^^^^^^^^^^^
-```
-
-Now, when delayed expansion runs, it sees a "variable" with the name ```k l"6"m n"```. Of course, that doesn't exist, so it expands to nothing. It deletes text by turning it into the name of a variable. The last ```SET``` uses the same trick again to remove the indexes. It replaces every ```"``` with ```"! "```, which gives
-
-```
-"ee fff"! "3"! "gg hh"! "4"! "i j"
-        ^^^^^^        ^^^^^^
-```
-
-So this time, the "variables" are ``` "3"``` and ``` "4"```, and the spaces are already in the right place.
-
-### Command Substitution
-
-**Author**: Lowsun
-
-When you replace text in a variable, the new text can have anything in it, even commands. So if you replace the character between the entries with ```&``` and some code, you can "unroll" the loop.
-
-```Batch
-@ECHO OFF
-SETLOCAL ENABLEDELAYEDEXPANSION
-SET "list=#0,s=1,c=2#1,s=3,c=4#2,s=5,c=6#3,s=7,c=8#4,s=9,c=10#5,s=11,c=12#6,s=13,c=14"
-SET "index=2"
-SET "length=3"
-
-FOR %%I in (!index!) DO SET "list=!list:*#%%I,=!"
-SET /A cur=0,%list:#=,cur+=1&SET output=!output! "!s! !c!"&IF not "!cur!" == "!length!" SET /A%
-
-ECHO Steps taken: !cur!
-ECHO Output: !output!
-PAUSE
-```
-
-which outputs
-
-```
-Steps taken: 3
-Output:  "5 6" "7 8" "9 10"
-```
-
-Each entry is something that ```SET /A``` can run directly, eg ```s=5,c=6```, so there's no need to split anything. The first line cuts off the start, like before. The ```FOR``` is only there because you can't put an ```!index!``` inside of another ```!list!```, and the comma is so that ```#1``` doesn't also find ```#10```. Then, the second line replaces each ```#```. After cmd expands it, this is what it runs (I added the new lines)
-
-```Batch
-SET /A cur=0,s=5,c=6,cur+=1
-&SET output=!output! "!s! !c!"
-&IF not "!cur!" == "!length!" SET /A3,s=7,c=8,cur+=1
-&SET output=!output! "!s! !c!"
-&IF not "!cur!" == "!length!" SET /A4,s=9,c=10,cur+=1
-...
-```
-
-So how does it stop? If an ```IF``` doesn't have parentheses, then everything after it on the line belongs to it, including all of the ```&```s. So each entry is inside of the ```IF``` of the one before. Once ```cur``` reaches ```length```, the whole rest of the line is skipped. There are some things to be careful of thouguh. The code only runs when there's a ```#```, so to get the last entry, you need something at the end of the list, like ```#END```. As well, a line can only be 8191 characters, so it only works for around 90 entries after the one you start from.
-
-### FOR /F
-
-**Author**: T3RRY
-
-
-Both of the ones above have the same problem, in that they don't work inside of a code block, since all of the percent variables in there are expanded before any of it runs.
-
-```Batch
-SET lookup=`aaa b`cccc dddd`ee fff`gg hh`i j`k l`m n`
-
-FOR /F "tokens=6* delims=`" %%A in ("!lookup!") DO SET "result=!lookup:%%A`%%B=!"
-FOR /F "tokens=3* delims=`" %%A in ("!result!") DO SET "result=%%A`%%B"
-SET result="!result:`=" "!
-SET result=!result:~0,-2!
-
-ECHO !result!
-```
-
-It doesn't even need the indexes in the table. First, ```tokens=6*``` splits the table at every `` ` ``, and puts the 6th entry into ```%%A```, and everything after it into ```%%B```. That's the part we don't want, so it's removed by replacing it with nothing. Then, ```tokens=3*``` does the same thing from the other side: it gets the 3rd entry and everything after it, which is exactly what we want to keep. This is the one that you should probably use. The only downside is that the indexes can't be ```!variables!```, since ```FOR /F``` doesn't allow that in its options. Tangentially, if you only need one entry, you can just do this. It removes everything up to the id, and then ```FOR /F``` takes everything up to the next `` ` ``. So if ```source``` is ``a`one`b`two` ``, then searching for ```b``` gives ```two```, which makes it a really easy dictionary.
-
-```Batch
-FOR /F "tokens=1 delims=`" %%G in ("!source:*id`=!") DO SET "lookup=%%G"
-```
 
 ## Strlen
 
