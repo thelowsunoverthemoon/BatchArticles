@@ -474,3 +474,57 @@ goto :eof
 
 It looks scary, but a lot of it is just formatting. All of the ```%=   =%``` are variables that don't exist, so they turn into nothing. As well, ```%%!``` is a ```!```, ```%%#``` is a ```^``` and ```%%_``` is the delimiter, so that you can define the macro with Delayed Expansion on or off. See [here](https://github.com/thelowsunoverthemoon/BatchArticles/blob/main/IntroToMacros.md#dynamic-delayed-expansion) for more info on this. The first big ```FOR /F``` finds which block of 2048 the string ends in. The second one finds which block of 256 it ends in. ```%%3``` has the first two digits of that, but in octal (base 8). If the offset in ```!str:~offset,1!``` starts with a 0, then CMD reads it as octal, and 256 is ```0400```. So you can just write the digits next to each other, like ```0%%300```, and there's no math needed. For the last 255 characters, it uses the dipstick. The table is 16 times ```FEDCBA9876543210``` (that's ```%%H```), and then 16 of each digit. So the character at 255 is the last digit of the length, and the one at 511 is the first digit, both in hexadecimal.
 
+### Unfinished Macro
+
+**Author**: Lowsun
+
+All of the ones above save the length with a ```SET```, but writing to a variable is slow. So this one doesn't have any.
+
+```Batch
+@ECHO OFF
+SETLOCAL DISABLEDELAYEDEXPANSION
+CALL :MACROS
+SETLOCAL ENABLEDELAYEDEXPANSION
+
+SET "str=Hello World"
+%$short:@=str% ECHO !str! has %%L characters
+
+PAUSE
+EXIT /B
+
+:MACROS
+FOR /F "tokens=1,2" %%A in ('FORFILES /P "%~DP0." /M "%~NX0" /C "CMD /C ECHO 0x1F 0x0B"') DO (
+    SET "US=%%A"
+    SET "VT=%%B"
+)
+
+SET $short=FOR /F "tokens=11 delims=|" %%1 in ("X|!@:~9,1!|!@:~19,1!|!@:~29,1!|!@:~39,1!|!@:~49,1!|!@:~59,1!|!@:~69,1!|!@:~79,1!|!@:~89,1!|9|8|7|6|5|4|3|2|1|_") DO ^
+FOR /F "tokens=13 delims=|_" %%L in ("X|!@:~%%10,1!|X|X|!@:~%%11,1!|!@:~%%12,1!|!@:~%%13,1!|!@:~%%14,1!|!@:~%%15,1!|!@:~%%16,1!|!@:~%%17,1!|!@:~%%18,1!|%%19|%%18|%%17|%%16|%%15|%%14|%%13|%%12|%%11|%%10|0") DO
+
+CALL SET "$short=%%$short:|=%US%%%"
+CALL SET "$short=%%$short:_=%VT%%%"
+GOTO :EOF
+```
+
+The trick is that the macro isn't finished. It ends with ```FOR /F %%L in (...) DO```, so whatever you write after it becomes the body of the ```FOR```, and the length is in ```%%L```. This also works with an ```IF```, a ```FOR /L```, or even a ```SET "len=%%L"``` if you need it in a variable. The ```@``` is replaced with the name of your variable. It uses the same ```FOR /F``` trick as aGerman, but it finds normal digits and not octal ones, since those need a ```SET /A``` at the end. The first ```FOR /F``` finds the tens, and the second one finds the ones, eg with ```Hello World```, they get this
+
+```
+X|l|9|8|7|6|5|4|3|2|1|_
+X|d|X|X|19|18|17|16|15|14|13|12|11|10|0
+```
+
+
+So what is the ```_```? It's the zero for the tens. If it was a real ```0```, then the offsets would be ```00``` to ```08```, and since ```08``` isn't a valid octal number, it breaks. CMD skips spaces in front of a number, so a space would work, but then we need to remove it at the end with ```delims```, and that also removes the spaces in your string. So it uses character 11 which nobody has one in their string. The two extra ```X```s are for the empty string. If a variable isn't defined, then ```!str:~9,1!``` leaves ```~9,1``` there, and the next ```!``` is now the start of a variable. 
+
+This one only works up to 99 characters (if it's longer, you get 99). For any length, it's the same idea, but it finds the block of 1000, then 200, 50, 10, and then the ones.
+
+```Batch
+SET $len=FOR /F "tokens=10,19 delims=|" %%1 in ("X|!@:~999,1!|!@:~1999,1!|!@:~2999,1!|!@:~3999,1!|!@:~4999,1!|!@:~5999,1!|!@:~6999,1!|!@:~7999,1!|8|7|6|5|4|3|2|1|_|0|0|0|0|0|0|0|0|_") DO ^
+FOR /F "tokens=6,11,16 delims=|" %%3 in ("X|!@:~%%1199,1!|!@:~%%1399,1!|!@:~%%1599,1!|!@:~%%1799,1!|%%18|%%16|%%14|%%12|%%1%%2|%%19|%%17|%%15|%%13|%%11|%%180|%%160|%%140|%%120|%%1%%2%%2") DO ^
+FOR /F "tokens=5,9,13,17,21 delims=|" %%5 in ("X|!@:~%%349,1!|!@:~%%399,1!|!@:~%%449,1!|%%45|%%40|%%35|%%5|%%46|%%41|%%36|%%31|%%47|%%42|%%37|%%32|%%48|%%43|%%38|%%33|%%49|%%44|%%39|%%34") DO ^
+FOR /F "tokens=6 delims=|" %%1 in ("X|!@:~%%59,1!|!@:~%%69,1!|!@:~%%79,1!|!@:~%%89,1!|%%9|%%8|%%7|%%6|%%5") DO ^
+FOR /F "tokens=13 delims=|_" %%L in ("X|!@:~%%10,1!|X|X|!@:~%%11,1!|!@:~%%12,1!|!@:~%%13,1!|!@:~%%14,1!|!@:~%%15,1!|!@:~%%16,1!|!@:~%%17,1!|!@:~%%18,1!|%%19|%%18|%%17|%%16|%%15|%%14|%%13|%%12|%%11|%%10|0") DO
+
+CALL SET "$len=%%$len:|=%US%%%"
+CALL SET "$len=%%$len:_=%VT%%%"
+```
