@@ -5,8 +5,22 @@ Batch Script is fun because there are so many ways to solve problems. There is s
 ## Table of Contents
 
 * [Walking a String](#walking-a-string)
+  * [CMD /U](#cmd-u)
+  * [Substrings and ERRORLEVEL](#substrings-and-errorlevel)
+  * [Substrings and SET /A](#substrings-and-set-a)
+  * [Substrings and Temp File](#substrings-and-temp-file)
 * [Table Slicing](#table-slicing)
+  * [The Normal Way](#the-normal-way)
+  * [Deleting Text With !](#deleting-text-with-)
+  * [Command Substitution](#command-substitution)
+  * [FOR /F](#for-f)
 * [Strlen](#strlen)
+  * [Looping](#looping)
+  * [FOR Modifier](#for-modifier)
+  * [Binary Search](#binary-search)
+  * [Dipstick](#dipstick)
+  * [FOR /F](#for-f-1)
+  * [Unfinished Macro](#unfinished-macro)
   
 ## Walking a String
 
