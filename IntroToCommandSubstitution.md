@@ -92,7 +92,7 @@ SET "tail=apple" & SET "tail=banana" & SET "tail=cherry"
 So this gets the last piece, ```cherry```.
 
 
-## Basic Operations
+## Basics
 
 
 ### Splitting a String
