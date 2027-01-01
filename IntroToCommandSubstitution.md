@@ -23,6 +23,11 @@ I like to call this "command substitution", since you're substituting commands i
     * [Running Code on Each Item](#running-code-on-each-item)
     * [Leaving Early](#leaving-early)
     * [Several Variables at Once](#several-variables-at-once)
+* [Advanced](#advanced)
+    * [SET /A](#set-a)
+    * [Multiple Lists](#multiple-lists)
+    * [Multithreading](#multithreading)
+* [Overall](#overall)
       
 ## How Does it Work?
 
