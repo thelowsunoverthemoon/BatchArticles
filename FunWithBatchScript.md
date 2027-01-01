@@ -478,7 +478,7 @@ It looks scary, but a lot of it is just formatting. All of the ```%=   =%``` are
 
 **Author**: Lowsun
 
-All of the ones above save the length with a ```SET```, but writing to a variable is slow. So this one doesn't have any.
+All of the ones above save the length with a ```SET```, but writing to a variable is slow so we can use an unfinished macro so users can use the ```FOR``` variable without an extra ```SET``` as they wish.
 
 ```Batch
 @ECHO OFF
@@ -506,7 +506,7 @@ CALL SET "$short=%%$short:_=%VT%%%"
 GOTO :EOF
 ```
 
-The trick is that the macro isn't finished. It ends with ```FOR /F %%L in (...) DO```, so whatever you write after it becomes the body of the ```FOR```, and the length is in ```%%L```. This also works with an ```IF```, a ```FOR /L```, or even a ```SET "len=%%L"``` if you need it in a variable. The ```@``` is replaced with the name of your variable. It uses the same ```FOR /F``` trick as aGerman, but it finds normal digits and not octal ones, since those need a ```SET /A``` at the end. The first ```FOR /F``` finds the tens, and the second one finds the ones, eg with ```Hello World```, they get this
+The ```@``` is replaced with the name of your variable. It uses the same ```FOR /F``` trick as aGerman, but it finds normal digits and not octal ones, since those need a ```SET /A``` at the end. The first ```FOR /F``` finds the tens, and the second one finds the ones, eg with ```Hello World```, they get this
 
 ```
 X|l|9|8|7|6|5|4|3|2|1|_
@@ -514,9 +514,7 @@ X|d|X|X|19|18|17|16|15|14|13|12|11|10|0
 ```
 
 
-So what is the ```_```? It's the zero for the tens. If it was a real ```0```, then the offsets would be ```00``` to ```08```, and since ```08``` isn't a valid octal number, it breaks. CMD skips spaces in front of a number, so a space would work, but then we need to remove it at the end with ```delims```, and that also removes the spaces in your string. So it uses character 11 which nobody has one in their string. The two extra ```X```s are for the empty string. If a variable isn't defined, then ```!str:~9,1!``` leaves ```~9,1``` there, and the next ```!``` is now the start of a variable. 
-
-This one only works up to 99 characters (if it's longer, you get 99). For any length, it's the same idea, but it finds the block of 1000, then 200, 50, 10, and then the ones.
+So what is the ```_```? It's the zero for the tens. If it was a real ```0```, then the offsets would be ```00``` to ```08```, and since ```08``` isn't a valid octal number, it breaks. CMD skips spaces in front of a number, so a space would work, but then we need to remove it at the end with ```delims```, and that also removes the spaces in your string. So it uses character 11 which nobody has one in their string. The two extra ```X```s are for the empty string. If a variable isn't defined, then ```!str:~9,1!``` leaves ```~9,1``` there, and the next ```!``` is now the start of a variable.  This one only works up to 99 characters (if it's longer, you get 99). For any length, it's the same idea, but it finds the block of 1000, then 200, 50, 10, and then the ones.
 
 ```Batch
 SET $len=FOR /F "tokens=10,19 delims=|" %%1 in ("X|!@:~999,1!|!@:~1999,1!|!@:~2999,1!|!@:~3999,1!|!@:~4999,1!|!@:~5999,1!|!@:~6999,1!|!@:~7999,1!|8|7|6|5|4|3|2|1|_|0|0|0|0|0|0|0|0|_") DO ^
