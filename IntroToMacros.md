@@ -333,7 +333,56 @@ SET "s=You have %{%gold * 2%}% coins"
 ECHO !s!
 ```
 
-There's even an extremely ugly way to have more than 2 non-named parameters with substitution (but again I would not recommend, just substitute the actual assignments like ```@=w=1, h=2```), for example with 3 arguments:
+Can we do this for 3 parameters? After ```:y=3```, we need something that closes the ```!``` and opens a new one. Since ```%``` is expanded first, that can just be another macro:
+
+```Batch
+SET "cube(x,y,z)=(a=(x), ^!cube(y)"
+SET "cube(y)=b=(y), "
+SET "cube(z)=^!^!cube(end)"
+SET "cube(end)=c=(z), a * b * c)"
+
+SET /A "size=%cube(x,y,z):x=5%:y=3%cube(z)%:z=4! + 1"
+ECHO %size%
+```
+
+This prints 61. Again, each line is the next expansion:
+
+```Batch
+SET /A "size=%cube(x,y,z):x=5%:y=3%cube(z)%:z=4! + 1"
+SET /A "size=(a=(5), !cube(y):y=3!!cube(end):z=4! + 1"
+SET /A "size=(a=(5), b=(3), c=(4), a * b * c) + 1"
+```
+
+The first ```!``` in ```%cube(z)%``` finishes ```y```, and the second one is the new open one for ```z```. You can keep going like this for more parameters, but each one needs two more variables. Also be careful with the names, eg if you call it ```box```, then ```:x=5``` replaces the ```x``` in the name too. There's also a shorter way. Instead of one substitution for each parameter, put all of them in the same one, and use ```!``` to get rid of the ones you don't want:
+
+```Batch
+SET "$greet=ECHO Hello @^!, you have ^!@ coins. Bye @^!"
+%$greet:@=Tom!15%
+```
+
+This prints ```Hello Tom, you have 15 coins. Bye Tom```. After the first expansion, it's
+
+```Batch
+ECHO Hello Tom!15!, you have !Tom!15 coins. Bye Tom!15!
+```
+
+```!15!``` and ```!Tom!``` are variables that don't exist, so they just disappear. Thus, ```@!``` is the first parameter, and ```!@``` is the second. The downside is that you have to write the values directly, since a ```!variable!``` has a ```!``` in it. In ```SET /A``` you don't have that problem, since it can read variables by their name. And since ```a=x,y,z``` already gets the first number and ```(x,y,z)``` the last, we only need the ```!``` for the middle one, so we get 3 parameters:
+
+```Batch
+SET "volume(x,y,z)=((a=x,y,z, a) * (1^!x,y,z^!) * (x,y,z))"
+SET /A "size=%volume(x,y,z):x,y,z=2!,3!,4% + 1"
+ECHO %size%
+```
+
+This prints 25. Here's what each part turns into:
+
+```Batch
+(a=2!,3!,4, a)   ->  (a=2,4, a)   ->  2
+(1!2!,3!,4!)     ->  (1,3)        ->  3
+(2!,3!,4)        ->  (2,4)        ->  4
+```
+
+The ```1``` is only there so that there's something before the ```,```. You can use variables and math too, eg ```x,y,z=w!,h + 1!,d```. There's also an extremely ugly way to have more than 2 non-named parameters with substitution (but again I would not recommend, just substitute the actual assignments like ```@=w=1, h=2```), for example with 3 arguments:
 
 ```Batch
 SET ",=), _3=_2, _2=_1, _1=("
